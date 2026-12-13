@@ -9,6 +9,8 @@
 [![Works offline](https://img.shields.io/badge/works-offline-22c55e)](#)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
+**[🚀 Try it live → iamgovinda.github.io/AlgoViz](https://iamgovinda.github.io/AlgoViz/)**
+
 </div>
 
 ---
