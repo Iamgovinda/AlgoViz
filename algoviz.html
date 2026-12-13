@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>AlgoViz — Data Structures &amp; Algorithms Visualizer</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 8% -10%, #1b2450 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #241a44 0%, transparent 55%),
+      #0a0e1c;
+    color: #e8ecff;
+    min-height: 100vh;
+  }
+  header { padding: 26px 28px 0; max-width: 1280px; margin: 0 auto; }
+  .brand { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7c5cff, #22d3ee); color: #08101f;
+    font-size: 23px; font-weight: 800; box-shadow: 0 8px 24px rgba(124, 92, 255, .35);
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
+  .brand p { margin: 3px 0 0; color: #8b96b8; font-size: 13px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #1e2745; }
+  .tab {
+    background: transparent; border: none; color: #8b96b8; padding: 11px 16px;
+    font-size: 14px; border-radius: 10px 10px 0 0; cursor: pointer;
+    position: relative; transition: .15s; font-family: inherit;
+  }
+  .tab:hover { color: #cdd6ff; background: #141b36; }
+  .tab.active { color: #fff; background: #141b36; }
+  .tab.active::after {
+    content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px;
+    height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, #7c5cff, #22d3ee);
+  }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 70px; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: linear-gradient(180deg, rgba(23, 31, 60, .85), rgba(14, 20, 40, .92));
+    border: 1px solid #1f2949; border-radius: 16px; padding: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8b96b8; }
+  select, input[type=number] {
+    background: #0d1428; border: 1px solid #26315a; color: #e8ecff;
+    border-radius: 9px; padding: 8px 10px; font-size: 13px; outline: none;
+    min-width: 110px; font-family: inherit;
+  }
+  select:focus, input[type=number]:focus { border-color: #7c5cff; }
+  input[type=range] { accent-color: #7c5cff; width: 140px; }
+  .btn {
+    background: #171f3d; border: 1px solid #2a3560; color: #dfe6ff;
+    padding: 9px 14px; border-radius: 9px; font-size: 13px; cursor: pointer;
+    transition: .15s; font-weight: 500; font-family: inherit;
+  }
+  .btn:hover:not(:disabled) { background: #1f2a52; border-color: #3b4a86; transform: translateY(-1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, #6d4dff, #4f7cff);
+    border-color: transparent; box-shadow: 0 6px 18px rgba(109, 77, 255, .3);
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn.ghost { background: transparent; }
+
+  /* ---- sorting ---- */
+  .bars {
+    display: flex; align-items: flex-end; gap: 2px; height: 330px;
+    padding: 10px 6px 0; border-radius: 12px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 100%, rgba(124, 92, 255, .09), transparent 70%);
+  }
+  .bar {
+    flex: 1 1 0; min-height: 3px; border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, #5b7cfa, #7c5cff);
+    transition: background .08s;
+  }
+  .bar.compare { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+  .bar.swap    { background: linear-gradient(180deg, #f472b6, #ef4444); }
+  .bar.pivot   { background: linear-gradient(180deg, #e879f9, #c026d3); }
+  .bar.sorted  { background: linear-gradient(180deg, #34d399, #059669); }
+
+  /* ---- stats ---- */
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 16px; font-size: 13px; color: #9aa5c8; }
+  .stats b { color: #fff; }
+  .pill {
+    padding: 4px 12px; border-radius: 999px; background: #1a2242;
+    border: 1px solid #2a3560; font-size: 12px; color: #9aa5c8; margin-left: auto;
+    transition: .2s;
+  }
+  .pill.run  { background: rgba(124, 92, 255, .15); border-color: #6d4dff; color: #c7b8ff; }
+  .pill.ok   { background: rgba(16, 185, 129, .14); border-color: #059669; color: #6ee7b7; }
+  .pill.warn { background: rgba(245, 158, 11, .12); border-color: #b45309; color: #fcd34d; }
+  .pill.err  { background: rgba(239, 68, 68, .12); border-color: #b91c1c; color: #fca5a5; }
+  .muted { color: #8b96b8; font-size: 12px; }
+
+  /* ---- searching ---- */
+  .cells { display: flex; gap: 6px; padding: 26px 4px; justify-content: center; overflow-x: auto; }
+  .cell {
+    min-width: 40px; height: 54px; display: grid; place-items: center;
+    border-radius: 9px; background: #131c36; border: 1px solid #26315a;
+    font-size: 13px; font-weight: 600; transition: all .18s; flex: 0 0 auto;
+  }
+  .cell.active { background: #6d4dff; border-color: #8b74ff; color: #fff; transform: translateY(-6px); box-shadow: 0 8px 18px rgba(109, 77, 255, .4); }
+  .cell.pivot  { background: #c026d3; border-color: #e879f9; color: #fff; transform: translateY(-6px); }
+  .cell.found  { background: #059669; border-color: #34d399; color: #fff; transform: translateY(-6px); box-shadow: 0 8px 18px rgba(5, 150, 105, .45); }
+  .cell.dim    { opacity: .22; }
+
+  /* ---- stack / queue ---- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  h2 { font-size: 15px; margin: 0 0 14px; }
+  h2 .muted { font-weight: 400; }
+  .stack {
+    min-height: 300px; display: flex; flex-direction: column-reverse; gap: 6px;
+    padding: 12px; border: 1px dashed #26315a; border-radius: 12px;
+    border-bottom: 3px solid #3b4a86;
+  }
+  .snode, .qnode {
+    background: linear-gradient(135deg, #1e2a52, #28356b);
+    border: 1px solid #3b4a86; border-radius: 9px; padding: 10px;
+    text-align: center; font-weight: 600;
+  }
+  .snode.top {
+    background: linear-gradient(135deg, #4f3bb3, #6d4dff);
+    border-color: #8b74ff;
+  }
+  .snode.enter, .qnode.enter { animation: pop .3s ease; }
+  @keyframes pop { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .queue {
+    min-height: 110px; display: flex; align-items: center; gap: 6px; padding: 12px;
+    border: 1px dashed #26315a; border-radius: 12px;
+    border-right: 3px solid #3b4a86; overflow: hidden; justify-content: flex-end;
+  }
+  .queue .qnode { padding: 10px 16px; }
+  .log { max-height: 160px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #9aa5c8; }
+  .log-line { padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+  .log-line:first-child { color: #cdd6ff; }
+
+  /* ---- linked list ---- */
+  .list-wrap {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 28px 8px; min-height: 110px; overflow-x: auto;
+  }
+  .llist { display: flex; align-items: center; }
+  .lnode {
+    background: linear-gradient(135deg, #1e2a52, #28356b);
+    border: 1px solid #3b4a86; border-radius: 9px; padding: 12px 16px;
+    font-weight: 600; min-width: 46px; text-align: center; transition: .2s;
+  }
+  .lnode.active { background: #6d4dff; border-color: #8b74ff; transform: scale(1.08); box-shadow: 0 0 0 4px rgba(109, 77, 255, .2); }
+  .lnode.visited { background: #059669; border-color: #34d399; }
+  .larrow { color: #5a6aa0; padding: 0 6px; font-size: 16px; }
+  .null { color: #5a6aa0; font-style: italic; padding: 0 6px; }
+  .ptr { color: #22d3ee; font-weight: 600; font-size: 13px; }
+
+  /* ---- tree / graph ---- */
+  .pad0 { padding: 0; overflow: hidden; }
+  #bstSvg, #graphSvg { width: 100%; height: auto; display: block; }
+  .tedge { stroke: #2a3560; stroke-width: 2; }
+  .tnode circle { fill: #162040; stroke: #33427a; stroke-width: 2; transition: .2s; }
+  .tnode text { fill: #cfd8ff; font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tnode.hl circle { stroke: #f59e0b; stroke-width: 3; fill: #2a2414; }
+  .tnode.found circle { stroke: #34d399; stroke-width: 3; fill: #0f3d2e; }
+  .tnode.new circle { animation: pulse .8s ease; }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .3; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  .edge { stroke: #26315a; stroke-width: 2; }
+  .edge.active { stroke: #22d3ee; stroke-width: 3; }
+  .gnode circle { fill: #151f3d; stroke: #33427a; stroke-width: 2; transition: .2s; }
+  .gnode text { fill: #cfd8ff; font-size: 14px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .gnode.visited circle { fill: #0f3d2e; stroke: #34d399; }
+  .gnode.current circle { stroke: #f59e0b; stroke-width: 4; fill: #2a2414; }
+  .gnode.queued circle { stroke: #7c5cff; stroke-width: 3; }
+  .hint { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#08101f" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3.5 20 12l-8 8.5L4 12z" />
+        <path d="M12 8 16 12l-4 4-4-4z" />
+      </svg>
+    </div>
+    <div>
+      <h1>AlgoViz</h1>
+      <p>Interactive visualization of data structures &amp; algorithms</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-target="panel-sort">Sorting</button>
+    <button class="tab" data-target="panel-search">Searching</button>
+    <button class="tab" data-target="panel-sq">Stack &amp; Queue</button>
+    <button class="tab" data-target="panel-list">Linked List</button>
+    <button class="tab" data-target="panel-bst">BST</button>
+    <button class="tab" data-target="panel-graph">Graph</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ================= SORTING ================= -->
+  <section class="panel active" id="panel-sort">
+    <div class="card">
+      <div class="controls">
+        <label class="field">SORTING ALGORITHM
+          <select id="sortAlgo">
+            <option value="bubble">Bubble Sort</option>
+            <option value="selection">Selection Sort</option>
+            <option value="insertion">Insertion Sort</option>
+            <option value="merge">Merge Sort</option>
+            <option value="quick">Quick Sort</option>
+            <option value="heap">Heap Sort</option>
+          </select>
+        </label>
+        <label class="field">ARRAY SIZE
+          <input type="range" id="sortSize" min="8" max="64" value="26" />
+        </label>
+        <label class="field">SPEED
+          <input type="range" id="sortSpeed" min="1" max="100" value="70" />
+        </label>
+        <button id="sortNew" class="btn">New Array</button>
+        <button id="sortStart" class="btn primary">Sort</button>
+        <button id="sortPause" class="btn">Pause</button>
+      </div>
+      <div class="bars" id="sortBars"></div>
+      <div class="stats">
+        <span>Comparisons: <b id="sortCmp">0</b></span>
+        <span>Moves: <b id="sortMoves">0</b></span>
+        <span id="sortInfo" class="muted">Bubble Sort — O(n²) time · O(1) space</span>
+        <span id="sortStatus" class="pill">Ready</span>
+      </div>
+      <p class="hint muted">Legend — <span style="color:#fbbf24">amber</span> = comparing · <span style="color:#f472b6">pink</span> = swap/write · <span style="color:#e879f9">magenta</span> = pivot · <span style="color:#34d399">green</span> = sorted</p>
+    </div>
+  </section>
+
+  <!-- ================= SEARCHING ================= -->
+  <section class="panel" id="panel-search">
+    <div class="card">
+      <div class="controls">
+        <label class="field">SEARCH ALGORITHM
+          <select id="searchAlgo">
+            <option value="binary">Binary Search</option>
+            <option value="linear">Linear Search</option>
+          </select>
+        </label>
+        <label class="field">TARGET
+          <input type="number" id="searchTarget" value="42" min="1" max="99" />
+        </label>
+        <button id="searchNew" class="btn">New Array</button>
+        <button id="searchStart" class="btn primary">Search</button>
+      </div>
+      <div class="cells" id="searchCells"></div>
+      <div class="stats">
+        <span>Steps: <b id="searchSteps">0</b></span>
+        <span>Comparisons: <b id="searchCmp">0</b></span>
+        <span id="searchStatus" class="pill">Ready</span>
+      </div>
+      <p class="hint muted">The array is kept sorted so binary search can halve the search space each step. Dimmed cells are ruled out.</p>
+    </div>
+  </section>
+
+  <!-- ================= STACK / QUEUE ================= -->
+  <section class="panel" id="panel-sq">
+    <div class="grid2">
+      <div class="card">
+        <h2>Stack <span class="muted">· LIFO — last in, first out</span></h2>
+        <div class="controls">
+          <label class="field">VALUE <input type="number" id="sqValue" value="7" /></label>
+          <button class="btn primary" id="stackPush">Push</button>
+          <button class="btn" id="stackPop">Pop</button>
+          <button class="btn ghost" id="stackClear">Clear</button>
+        </div>
+        <div class="stack" id="stackEl"></div>
+        <div class="stats"><span class="muted" id="stackInfo">Empty stack</span></div>
+      </div>
+      <div class="card">
+        <h2>Queue <span class="muted">· FIFO — first in, first out</span></h2>
+        <div class="controls">
+          <label class="field">VALUE <input type="number" id="sqValue2" value="7" /></label>
+          <button class="btn primary" id="queueEnq">Enqueue</button>
+          <button class="btn" id="queueDeq">Dequeue</button>
+          <button class="btn ghost" id="queueClear">Clear</button>
+        </div>
+        <div class="queue" id="queueEl"></div>
+        <div class="stats"><span class="muted" id="queueInfo">Empty queue</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>Operation log</h2>
+      <div class="log" id="sqLog"></div>
+    </div>
+    <p class="hint muted">Demo limits: stack holds up to 9 items, queue up to 12. Watch the stack grow from the bottom and the queue fill from the right.</p>
+  </section>
+
+  <!-- ================= LINKED LIST ================= -->
+  <section class="panel" id="panel-list">
+    <div class="card">
+      <div class="controls">
+        <label class="field">VALUE <input type="number" id="llValue" value="5" /></label>
+        <label class="field">INDEX <input type="number" id="llIndex" value="0" min="0" /></label>
+        <button id="llHead" class="btn">Insert Head</button>
+        <button id="llTail" class="btn">Insert Tail</button>
+        <button id="llAt" class="btn">Insert At</button>
+        <button id="llDel" class="btn">Delete Value</button>
+        <button id="llReverse" class="btn">Reverse</button>
+        <button id="llTraverse" class="btn primary">Traverse</button>
+        <button id="llClear" class="btn ghost">Clear</button>
+      </div>
+      <div class="list-wrap">
+        <span class="ptr">head →</span>
+        <div class="llist" id="listEl"></div>
+      </div>
+      <div class="stats"><span class="muted" id="llStatus">Empty list</span></div>
+      <p class="hint muted">Each node stores a value and a pointer to the next node; the last one points to null. Traversal follows the pointers one node at a time.</p>
+    </div>
+  </section>
+
+  <!-- ================= BST ================= -->
+  <section class="panel" id="panel-bst">
+    <div class="controls" style="margin-bottom:18px">
+      <label class="field">VALUE <input type="number" id="bstValue" value="50" /></label>
+      <button id="bstInsert" class="btn primary">Insert</button>
+      <button id="bstSearch" class="btn">Search</button>
+      <button id="bstDelete" class="btn">Delete</button>
+      <button id="bstRandom" class="btn">Random Tree</button>
+      <button id="bstClear" class="btn ghost">Clear</button>
+      <span id="bstStatus" class="pill">Empty tree</span>
+    </div>
+    <div class="card pad0">
+      <svg id="bstSvg" viewBox="0 0 760 460" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <p class="hint muted">Binary search tree invariant: every value in a left subtree is smaller than its parent, every value in a right subtree is larger.</p>
+  </section>
+
+  <!-- ================= GRAPH ================= -->
+  <section class="panel" id="panel-graph">
+    <div class="controls" style="margin-bottom:18px">
+      <label class="field">START NODE
+        <select id="graphStart"></select>
+      </label>
+      <button id="graphBFS" class="btn primary">BFS</button>
+      <button id="graphDFS" class="btn">DFS</button>
+      <button id="graphReset" class="btn ghost">Reset</button>
+      <span id="graphStatus" class="pill">Ready</span>
+    </div>
+    <div class="card pad0">
+      <svg id="graphSvg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="stats">
+      <span>Visit order: <b id="graphOrder">—</b></span>
+      <span>Frontier: <b id="graphFrontier">—</b></span>
+    </div>
+    <p class="hint muted">BFS explores level by level with a queue; DFS dives deep first using a stack. Cyan edges are the ones that discovered a new node.</p>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+class AbortError extends Error {}
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs = {}) {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+    tab.classList.add('active');
+    $(tab.dataset.target).classList.add('active');
+  });
+});
+
+/* =====================================================================
+   SORTING
+   ===================================================================== */
+const sortState = { arr: [], bars: [], token: 0, running: false, paused: false, cmp: 0, moves: 0 };
+
+const SORT_INFO = {
+  bubble: 'Bubble Sort — O(n²) average · O(1) space',
+  selection: 'Selection Sort — O(n²) always · O(1) space',
+  insertion: 'Insertion Sort — O(n²) average, O(n) best · O(1) space',
+  merge: 'Merge Sort — O(n log n) always · O(n) space',
+  quick: 'Quick Sort — O(n log n) average, O(n²) worst · O(log n) space',
+  heap: 'Heap Sort — O(n log n) always · O(1) space'
+};
+
+function sortDelay() {
+  const sp = +$('sortSpeed').value;
+  return Math.max(1, Math.round(220 * Math.pow(0.02, (sp - 1) / 99)));
+}
+
+function sortSetStatus(text, cls) {
+  const el = $('sortStatus');
+  el.textContent = text;
+  el.className = 'pill ' + (cls || '');
+}
+
+function updateSortStats() {
+  $('sortCmp').textContent = sortState.cmp;
+  $('sortMoves').textContent = sortState.moves;
+}
+
+function updateSortInfo() {
+  $('sortInfo').textContent = SORT_INFO[$('sortAlgo').value];
+}
+
+function paintBar(i, cls) {
+  const b = sortState.bars[i];
+  if (b) b.className = cls ? 'bar ' + cls : 'bar';
+}
+
+async function sortStep(token, ms) {
+  if (token !== sortState.token) throw new AbortError();
+  while (sortState.paused) {
+    await sleep(80);
+    if (token !== sortState.token) throw new AbortError();
+  }
+  const d = ms === undefined ? sortDelay() : ms;
+  if (d > 0) await sleep(d);
+  if (token !== sortState.token) throw new AbortError();
+}
+
+async function sortSwap(i, j, token) {
+  const a = sortState.arr;
+  const t = a[i]; a[i] = a[j]; a[j] = t;
+  if (sortState.bars[i]) sortState.bars[i].style.height = Math.max(2, a[i]) + '%';
+  if (sortState.bars[j]) sortState.bars[j].style.height = Math.max(2, a[j]) + '%';
+  sortState.moves++;
+  updateSortStats();
+  paintBar(i, 'swap');
+  paintBar(j, 'swap');
+  await sortStep(token, Math.max(1, Math.round(sortDelay() / 2)));
+}
+
+function setBarHeight(i, v) {
+  sortState.arr[i] = v;
+  const b = sortState.bars[i];
+  if (b) b.style.height = Math.max(2, v) + '%';
+}
+
+function buildSortArray() {
+  sortState.token++;
+  sortState.running = false;
+  sortState.paused = false;
+  const n = +$('sortSize').value;
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(Math.floor(Math.random() * 90) + 10);
+  sortState.arr = arr;
+  sortState.cmp = 0;
+  sortState.moves = 0;
+  const wrap = $('sortBars');
+  wrap.innerHTML = '';
+  sortState.bars = arr.map((v) => {
+    const d = document.createElement('div');
+    d.className = 'bar';
+    d.style.height = v + '%';
+    d.title = String(v);
+    wrap.appendChild(d);
+    return d;
+  });
+  updateSortStats();
+  $('sortStart').disabled = false;
+  $('sortStart').textContent = 'Sort';
+  $('sortPause').textContent = 'Pause';
+  sortSetStatus('Ready', '');
+}
+
+const SORT_ALGOS = {
+  async bubble(token) {
+    const n = sortState.arr.length;
+    for (let i = 0; i < n - 1; i++) {
+      let swapped = false;
+      for (let j = 0; j < n - 1 - i; j++) {
+        paintBar(j, 'compare');
+        paintBar(j + 1, 'compare');
+        sortState.cmp++;
+        updateSortStats();
+        await sortStep(token);
+        if (sortState.arr[j] > sortState.arr[j + 1]) {
+          await sortSwap(j, j + 1, token);
+          swapped = true;
+        }
+        paintBar(j);
+        paintBar(j + 1);
+      }
+      paintBar(n - 1 - i, 'sorted');
+      if (!swapped) break;
+    }
+  },
+
+  async selection(token) {
+    const n = sortState.arr.length;
+    for (let i = 0; i < n - 1; i++) {
+      let min = i;
+      paintBar(min, 'pivot');
+      for (let j = i + 1; j < n; j++) {
+        paintBar(j, 'compare');
+        sortState.cmp++;
+        updateSortStats();
+        await sortStep(token);
+        if (sortState.arr[j] < sortState.arr[min]) {
+          paintBar(min);
+          min = j;
+          paintBar(min, 'pivot');
+        } else {
+          paintBar(j);
+        }
+      }
+      await sortSwap(i, min, token);
+      paintBar(i, 'sorted');
+      paintBar(min);
+    }
+    paintBar(n - 1, 'sorted');
+  },
+
+  async insertion(token) {
+    const a = sortState.arr;
+    const n = a.length;
+    paintBar(0, 'sorted');
+    for (let i = 1; i < n; i++) {
+      const v = a[i];
+      paintBar(i, 'swap');
+      await sortStep(token);
+      let j = i - 1;
+      while (j >= 0 && a[j] > v) {
+        sortState.cmp++;
+        updateSortStats();
+        paintBar(j, 'compare');
+        paintBar(j + 1, 'swap');
+        a[j + 1] = a[j];
+        sortState.bars[j + 1].style.height = Math.max(2, a[j]) + '%';
+        sortState.moves++;
+        updateSortStats();
+        await sortStep(token);
+        paintBar(j, 'sorted');
+        paintBar(j + 1);
+        j--;
+      }
+      if (j >= 0) {
+        sortState.cmp++;
+        updateSortStats();
+        paintBar(j, 'compare');
+        await sortStep(token);
+      }
+      a[j + 1] = v;
+      sortState.bars[j + 1].style.height = Math.max(2, v) + '%';
+      paintBar(j + 1, 'sorted');
+      if (j >= 0) paintBar(j, 'sorted');
+      await sortStep(token);
+    }
+  },
+
+  async merge(token) {
+    const a = sortState.arr;
+    const mergeRange = async (l, m, r) => {
+      const left = a.slice(l, m + 1);
+      const right = a.slice(m + 1, r + 1);
+      let i = 0;
+      let j = 0;
+      let k = l;
+      while (i < left.length && j < right.length) {
+        sortState.cmp++;
+        updateSortStats();
+        paintBar(l + i, 'compare');
+        paintBar(m + 1 + j, 'compare');
+        await sortStep(token);
+        if (left[i] <= right[j]) {
+          setBarHeight(k, left[i]);
+          i++;
+        } else {
+          setBarHeight(k, right[j]);
+          j++;
+        }
+        sortState.moves++;
+        updateSortStats();
+        paintBar(k, 'swap');
+        await sortStep(token);
+        paintBar(k);
+        k++;
+      }
+      while (i < left.length) {
+        setBarHeight(k, left[i]);
+        i++;
+        k++;
+        sortState.moves++;
+        updateSortStats();
+        await sortStep(token);
+      }
+      while (j < right.length) {
+        setBarHeight(k, right[j]);
+        j++;
+        k++;
+        sortState.moves++;
+        updateSortStats();
+        await sortStep(token);
+      }
+      for (let x = l; x <= r; x++) paintBar(x, 'sorted');
+      updateSortStats();
+    };
+    const msort = async (l, r) => {
+      if (l >= r) return;
+      const m = Math.floor((l + r) / 2);
+      await msort(l, m);
+      await msort(m + 1, r);
+      await mergeRange(l, m, r);
+    };
+    await msort(0, a.length - 1);
+  },
+
+  async quick(token) {
+    const a = sortState.arr;
+    const qs = async (l, r) => {
+      if (l >= r) {
+        if (l === r) paintBar(l, 'sorted');
+        return;
+      }
+      const pivot = a[r];
+      paintBar(r, 'pivot');
+      let i = l;
+      for (let j = l; j < r; j++) {
+        paintBar(j, 'compare');
+        sortState.cmp++;
+        updateSortStats();
+        await sortStep(token);
+        if (a[j] < pivot) {
+          await sortSwap(i, j, token);
+          i++;
+        }
+        paintBar(j);
+        paintBar(r, 'pivot');
+      }
+      await sortSwap(i, r, token);
+      paintBar(i, 'sorted');
+      paintBar(r);
+      await qs(l, i - 1);
+      await qs(i + 1, r);
+    };
+    await qs(0, a.length - 1);
+  },
+
+  async heap(token) {
+    const a = sortState.arr;
+    const n = a.length;
+    const sift = async (start, size) => {
+      let i = start;
+      while (true) {
+        let largest = i;
+        const l = 2 * i + 1;
+        const r = 2 * i + 2;
+        if (l < size) {
+          sortState.cmp++;
+          updateSortStats();
+          paintBar(l, 'compare');
+          paintBar(largest, 'compare');
+          await sortStep(token);
+          if (a[l] > a[largest]) largest = l;
+        }
+        if (r < size) {
+          sortState.cmp++;
+          updateSortStats();
+          paintBar(r, 'compare');
+          paintBar(largest, 'compare');
+          await sortStep(token);
+          if (a[r] > a[largest]) largest = r;
+        }
+        paintBar(l, '');
+        paintBar(r, '');
+        if (largest !== i) {
+          await sortSwap(i, largest, token);
+          i = largest;
+        } else {
+          break;
+        }
+      }
+    };
+    for (let i = Math.floor(n / 2) - 1; i >= 0; i--) await sift(i, n);
+    for (let end = n - 1; end > 0; end--) {
+      await sortSwap(0, end, token);
+      paintBar(end, 'sorted');
+      await sift(0, end);
+    }
+    paintBar(0, 'sorted');
+  }
+};
+
+async function startSort() {
+  if (sortState.running) return;
+  const algo = $('sortAlgo').value;
+  const token = ++sortState.token;
+  sortState.running = true;
+  sortState.paused = false;
+  sortState.cmp = 0;
+  sortState.moves = 0;
+  updateSortStats();
+  sortState.bars.forEach((b) => (b.className = 'bar'));
+  $('sortStart').disabled = true;
+  $('sortStart').textContent = 'Sorting…';
+  $('sortPause').disabled = false;
+  $('sortPause').textContent = 'Pause';
+  sortSetStatus('Running…', 'run');
+  try {
+    await SORT_ALGOS[algo](token);
+    if (token !== sortState.token) return;
+    sortState.bars.forEach((b) => (b.className = 'bar sorted'));
+    sortSetStatus('Sorted ✓', 'ok');
+  } catch (e) {
+    if (!(e instanceof AbortError)) console.error(e);
+    if (token === sortState.token) sortSetStatus('Stopped', 'err');
+  } finally {
+    if (token === sortState.token) {
+      sortState.running = false;
+      sortState.paused = false;
+      $('sortStart').disabled = false;
+      $('sortStart').textContent = 'Sort';
+      $('sortPause').textContent = 'Pause';
+    }
+  }
+}
+
+$('sortNew').addEventListener('click', buildSortArray);
+$('sortStart').addEventListener('click', startSort);
+$('sortPause').addEventListener('click', () => {
+  if (!sortState.running) return;
+  sortState.paused = !sortState.paused;
+  $('sortPause').textContent = sortState.paused ? 'Resume' : 'Pause';
+  sortSetStatus(sortState.paused ? 'Paused' : 'Running…', sortState.paused ? 'warn' : 'run');
+});
+$('sortAlgo').addEventListener('change', updateSortInfo);
+$('sortSize').addEventListener('input', buildSortArray);
+
+/* =====================================================================
+   SEARCHING
+   ===================================================================== */
+const searchState = { arr: [], cells: [], token: 0, running: false, steps: 0, cmp: 0 };
+
+function searchSetStatus(text, cls) {
+  const el = $('searchStatus');
+  el.textContent = text;
+  el.className = 'pill ' + (cls || '');
+}
+
+function updateSearchStats() {
+  $('searchSteps').textContent = searchState.steps;
+  $('searchCmp').textContent = searchState.cmp;
+}
+
+function buildSearchArray() {
+  searchState.token++;
+  searchState.running = false;
+  const set = new Set();
+  while (set.size < 18) set.add(Math.floor(Math.random() * 90) + 5);
+  const arr = [...set].sort((a, b) => a - b);
+  searchState.arr = arr;
+  const wrap = $('searchCells');
+  wrap.innerHTML = '';
+  searchState.cells = arr.map((v) => {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.textContent = v;
+    wrap.appendChild(c);
+    return c;
+  });
+  searchState.steps = 0;
+  searchState.cmp = 0;
+  updateSearchStats();
+  const target = Math.random() < 0.8
+    ? arr[Math.floor(Math.random() * arr.length)]
+    : Math.floor(Math.random() * 99) + 1;
+  $('searchTarget').value = target;
+  $('searchStart').disabled = false;
+  searchSetStatus('Ready', '');
+}
+
+async function runSearch() {
+  if (searchState.running) return;
+  const arr = searchState.arr;
+  if (!arr.length) return;
+  const algo = $('searchAlgo').value;
+  const target = +$('searchTarget').value;
+  if (Number.isNaN(target)) return;
+  const token = ++searchState.token;
+  const cells = searchState.cells;
+  searchState.running = true;
+  searchState.steps = 0;
+  searchState.cmp = 0;
+  updateSearchStats();
+  cells.forEach((c) => (c.className = 'cell'));
+  $('searchStart').disabled = true;
+  searchSetStatus('Searching…', 'run');
+  let foundIndex = -1;
+  try {
+    if (algo === 'linear') {
+      for (let i = 0; i < arr.length; i++) {
+        if (token !== searchState.token) return;
+        cells[i].className = 'cell active';
+        searchState.steps++;
+        searchState.cmp++;
+        updateSearchStats();
+        await sleep(200);
+        if (token !== searchState.token) return;
+        if (arr[i] === target) {
+          foundIndex = i;
+          cells[i].className = 'cell found';
+          break;
+        }
+        cells[i].className = 'cell dim';
+      }
+    } else {
+      let lo = 0;
+      let hi = arr.length - 1;
+      while (lo <= hi) {
+        if (token !== searchState.token) return;
+        const mid = Math.floor((lo + hi) / 2);
+        for (let i = 0; i < cells.length; i++) {
+          if (i < lo || i > hi) cells[i].classList.add('dim');
+        }
+        cells[mid].className = 'cell pivot';
+        searchState.steps++;
+        searchState.cmp++;
+        updateSearchStats();
+        await sleep(320);
+        if (token !== searchState.token) return;
+        if (arr[mid] === target) {
+          foundIndex = mid;
+          cells[mid].className = 'cell found';
+          break;
+        }
+        if (arr[mid] < target) lo = mid + 1;
+        else hi = mid - 1;
+        cells[mid].className = 'cell dim';
+        await sleep(160);
+      }
+    }
+    if (token !== searchState.token) return;
+    if (foundIndex >= 0) searchSetStatus('Found ' + target + ' at index ' + foundIndex + ' ✓', 'ok');
+    else searchSetStatus(target + ' is not in the array', 'err');
+  } finally {
+    if (token === searchState.token) {
+      searchState.running = false;
+      $('searchStart').disabled = false;
+    }
+  }
+}
+
+$('searchNew').addEventListener('click', buildSearchArray);
+$('searchStart').addEventListener('click', runSearch);
+
+/* =====================================================================
+   STACK & QUEUE
+   ===================================================================== */
+const sq = { stack: [], queue: [] };
+
+function sqLog(msg) {
+  const el = $('sqLog');
+  const d = document.createElement('div');
+  d.className = 'log-line';
+  d.textContent = msg;
+  el.prepend(d);
+  while (el.children.length > 14) el.removeChild(el.lastChild);
+}
+
+function renderStack() {
+  const el = $('stackEl');
+  el.innerHTML = '';
+  sq.stack.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'snode' + (i === sq.stack.length - 1 ? ' top' : '');
+    d.textContent = v;
+    el.appendChild(d);
+  });
+  if (el.lastElementChild) el.lastElementChild.classList.add('enter');
+  $('stackInfo').textContent = sq.stack.length
+    ? 'size: ' + sq.stack.length + ' · top: ' + sq.stack[sq.stack.length - 1]
+    : 'Empty stack';
+}
+
+function renderQueue() {
+  const el = $('queueEl');
+  el.innerHTML = '';
+  sq.queue.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'qnode';
+    d.textContent = v;
+    if (i === 0) d.style.opacity = '1';
+    el.appendChild(d);
+  });
+  if (el.lastElementChild) el.lastElementChild.classList.add('enter');
+  $('queueInfo').textContent = sq.queue.length
+    ? 'size: ' + sq.queue.length + ' · front: ' + sq.queue[0] + ' · rear: ' + sq.queue[sq.queue.length - 1]
+    : 'Empty queue';
+}
+
+$('stackPush').addEventListener('click', () => {
+  const raw = $('sqValue').value.trim();
+  if (raw === '') return;
+  if (sq.stack.length >= 9) {
+    sqLog('push(' + raw + ') → stack full (demo limit 9)');
+    return;
+  }
+  sq.stack.push(raw);
+  renderStack();
+  sqLog('push(' + raw + ')');
+});
+
+$('stackPop').addEventListener('click', () => {
+  if (!sq.stack.length) {
+    sqLog('pop() → underflow: stack is empty');
+    return;
+  }
+  const v = sq.stack.pop();
+  renderStack();
+  sqLog('pop() → ' + v);
+});
+
+$('stackClear').addEventListener('click', () => {
+  sq.stack = [];
+  renderStack();
+  sqLog('clear() stack');
+});
+
+$('queueEnq').addEventListener('click', () => {
+  const raw = $('sqValue2').value.trim();
+  if (raw === '') return;
+  if (sq.queue.length >= 12) {
+    sqLog('enqueue(' + raw + ') → queue full (demo limit 12)');
+    return;
+  }
+  sq.queue.push(raw);
+  renderQueue();
+  sqLog('enqueue(' + raw + ')');
+});
+
+$('queueDeq').addEventListener('click', () => {
+  if (!sq.queue.length) {
+    sqLog('dequeue() → underflow: queue is empty');
+    return;
+  }
+  const v = sq.queue.shift();
+  renderQueue();
+  sqLog('dequeue() → ' + v);
+});
+
+$('queueClear').addEventListener('click', () => {
+  sq.queue = [];
+  renderQueue();
+  sqLog('clear() queue');
+});
+
+/* =====================================================================
+   LINKED LIST
+   ===================================================================== */
+const ll = { items: [], busy: false, token: 0 };
+
+function llSetStatus(text, cls) {
+  const el = $('llStatus');
+  el.textContent = text;
+  el.className = 'muted ' + (cls === 'err' ? '' : '');
+  el.style.color = cls === 'err' ? '#fca5a5' : cls === 'ok' ? '#6ee7b7' : '';
+}
+
+function renderList() {
+  const el = $('listEl');
+  el.innerHTML = '';
+  if (!ll.items.length) {
+    const n = document.createElement('span');
+    n.className = 'null';
+    n.textContent = 'null';
+    el.appendChild(n);
+    llSetStatus('Empty list');
+    return;
+  }
+  ll.items.forEach((v) => {
+    const node = document.createElement('div');
+    node.className = 'lnode';
+    node.textContent = v;
+    el.appendChild(node);
+    const arrow = document.createElement('span');
+    arrow.className = 'larrow';
+    arrow.textContent = '→';
+    el.appendChild(arrow);
+  });
+  const tail = document.createElement('span');
+  tail.className = 'null';
+  tail.textContent = 'null';
+  el.appendChild(tail);
+  llSetStatus(ll.items.length + ' node(s)');
+}
+
+async function traverseList() {
+  if (ll.busy || !ll.items.length) return;
+  ll.busy = true;
+  const token = ++ll.token;
+  const nodes = [...document.querySelectorAll('#listEl .lnode')];
+  for (const n of nodes) {
+    if (token !== ll.token) { ll.busy = false; return; }
+    n.classList.add('active');
+    await sleep(260);
+    if (token !== ll.token) { ll.busy = false; return; }
+    n.classList.remove('active');
+    n.classList.add('visited');
+  }
+  await sleep(500);
+  nodes.forEach((n) => n.classList.remove('visited'));
+  llSetStatus('Traversal complete · visited ' + nodes.length + ' node(s)', 'ok');
+  ll.busy = false;
+}
+
+$('llHead').addEventListener('click', () => {
+  const v = $('llValue').value.trim();
+  if (v === '') return;
+  ll.items.unshift(v);
+  renderList();
+  llSetStatus('Inserted ' + v + ' at head', 'ok');
+});
+
+$('llTail').addEventListener('click', () => {
+  const v = $('llValue').value.trim();
+  if (v === '') return;
+  ll.items.push(v);
+  renderList();
+  llSetStatus('Inserted ' + v + ' at tail', 'ok');
+});
+
+$('llAt').addEventListener('click', () => {
+  const v = $('llValue').value.trim();
+  if (v === '') return;
+  let idx = +$('llIndex').value;
+  if (Number.isNaN(idx)) idx = 0;
+  if (idx < 0) idx = 0;
+  if (idx > ll.items.length) idx = ll.items.length;
+  ll.items.splice(idx, 0, v);
+  renderList();
+  llSetStatus('Inserted ' + v + ' at index ' + idx, 'ok');
+});
+
+$('llDel').addEventListener('click', async () => {
+  const v = $('llValue').value.trim();
+  if (v === '') return;
+  const idx = ll.items.indexOf(v);
+  if (idx < 0) {
+    llSetStatus('Value ' + v + ' not found', 'err');
+    return;
+  }
+  const nodes = [...document.querySelectorAll('#listEl .lnode')];
+  const target = nodes[idx];
+  if (target) {
+    target.classList.add('active');
+    await sleep(320);
+    target.classList.remove('active');
+  }
+  ll.items.splice(idx, 1);
+  renderList();
+  llSetStatus('Deleted ' + v + ' at index ' + idx, 'ok');
+});
+
+$('llReverse').addEventListener('click', () => {
+  if (!ll.items.length) return;
+  ll.items.reverse();
+  renderList();
+  llSetStatus('List reversed', 'ok');
+});
+
+$('llTraverse').addEventListener('click', traverseList);
+
+$('llClear').addEventListener('click', () => {
+  ll.token++;
+  ll.items = [];
+  ll.busy = false;
+  renderList();
+  llSetStatus('List cleared');
+});
+
+/* =====================================================================
+   BINARY SEARCH TREE
+   ===================================================================== */
+const bst = { root: null, elems: new Map(), busy: false, token: 0 };
+
+function bstSetStatus(text, cls) {
+  const el = $('bstStatus');
+  el.textContent = text;
+  el.className = 'pill ' + (cls || '');
+}
+
+function bstPath(root, val) {
+  const path = [];
+  let cur = root;
+  while (cur) {
+    path.push(cur);
+    if (val === cur.value) return { path, found: true };
+    cur = val < cur.value ? cur.left : cur.right;
+  }
+  return { path, found: false };
+}
+
+function bstInsertValue(v) {
+  const node = { value: v, left: null, right: null };
+  if (!bst.root) {
+    bst.root = node;
+    return true;
+  }
+  let cur = bst.root;
+  while (true) {
+    if (v === cur.value) return false;
+    if (v < cur.value) {
+      if (!cur.left) { cur.left = node; return true; }
+      cur = cur.left;
+    } else {
+      if (!cur.right) { cur.right = node; return true; }
+      cur = cur.right;
+    }
+  }
+}
+
+function bstDeleteValue(root, v) {
+  if (!root) return null;
+  if (v < root.value) {
+    root.left = bstDeleteValue(root.left, v);
+  } else if (v > root.value) {
+    root.right = bstDeleteValue(root.right, v);
+  } else {
+    if (!root.left) return root.right;
+    if (!root.right) return root.left;
+    let succ = root.right;
+    while (succ.left) succ = succ.left;
+    root.value = succ.value;
+    root.right = bstDeleteValue(root.right, succ.value);
+  }
+  return root;
+}
+
+function renderBST() {
+  const svgEl = $('bstSvg');
+  svgEl.innerHTML = '';
+  bst.token++;
+  bst.elems = new Map();
+  const ordered = [];
+  (function walk(n, d) {
+    if (!n) return;
+    walk(n.left, d + 1);
+    ordered.push({ n, d });
+    walk(n.right, d + 1);
+  })(bst.root, 0);
+  if (!ordered.length) {
+    const t = svg('text', {
+      x: 380, y: 230, 'text-anchor': 'middle',
+      fill: '#5a6aa0', 'font-size': 14, 'font-family': 'Inter, Segoe UI, sans-serif'
+    });
+    t.textContent = 'Insert values to build a binary search tree';
+    svgEl.appendChild(t);
+    return;
+  }
+  const W = 760;
+  const H = 460;
+  const count = ordered.length;
+  const stepX = count > 1 ? Math.min(96, (W - 100) / (count - 1)) : 0;
+  const total = stepX * (count - 1);
+  const x0 = (W - total) / 2;
+  const maxD = Math.max(...ordered.map((o) => o.d));
+  const stepY = maxD > 0 ? Math.min(78, (H - 110) / maxD) : 0;
+  const pos = new Map();
+  ordered.forEach((o, idx) => {
+    pos.set(o.n, { x: x0 + idx * stepX, y: 56 + o.d * stepY });
+  });
+  ordered.forEach(({ n }) => {
+    const p = pos.get(n);
+    [n.left, n.right].forEach((child) => {
+      if (!child) return;
+      const q = pos.get(child);
+      svgEl.appendChild(svg('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, class: 'tedge' }));
+    });
+  });
+  ordered.forEach(({ n }) => {
+    const p = pos.get(n);
+    const g = svg('g', { class: 'tnode' });
+    g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: 20 }));
+    const t = svg('text', { x: p.x, y: p.y });
+    t.textContent = n.value;
+    g.appendChild(t);
+    svgEl.appendChild(g);
+    bst.elems.set(n.value, g);
+  });
+}
+
+$('bstInsert').addEventListener('click', async () => {
+  const v = +$('bstValue').value;
+  if (Number.isNaN(v)) return;
+  if (bst.busy || bst.elems.size > 0 && !bst.root) { /* allow */ }
+  if (bst.busy) return;
+  bst.busy = true;
+  const token = bst.token;
+  if (bst.root) {
+    const { path } = bstPath(bst.root, v);
+    for (const nd of path) {
+      const g = bst.elems.get(nd.value);
+      if (g) g.classList.add('hl');
+      await sleep(240);
+      if (token !== bst.token) { bst.busy = false; return; }
+    }
+    path.forEach((nd) => {
+      const g = bst.elems.get(nd.value);
+      if (g) g.classList.remove('hl');
+    });
+  }
+  const added = bstInsertValue(v);
+  renderBST();
+  if (added) {
+    const g = bst.elems.get(v);
+    if (g) {
+      g.classList.add('new');
+      setTimeout(() => { if (g) g.classList.remove('new'); }, 900);
+    }
+    bstSetStatus('Inserted ' + v, 'ok');
+  } else {
+    bstSetStatus(v + ' already exists', 'warn');
+  }
+  bst.busy = false;
+});
+
+$('bstSearch').addEventListener('click', async () => {
+  const v = +$('bstValue').value;
+  if (Number.isNaN(v)) return;
+  if (!bst.root) {
+    bstSetStatus('Tree is empty', 'warn');
+    return;
+  }
+  if (bst.busy) return;
+  bst.busy = true;
+  const token = bst.token;
+  const { path, found } = bstPath(bst.root, v);
+  for (const nd of path) {
+    const g = bst.elems.get(nd.value);
+    if (g) g.classList.add('hl');
+    await sleep(300);
+    if (token !== bst.token) { bst.busy = false; return; }
+    if (found && nd.value === v) break;
+  }
+  if (found) {
+    const g = bst.elems.get(v);
+    if (g) g.classList.add('found');
+    bstSetStatus('Found ' + v + ' ✓', 'ok');
+  } else {
+    bstSetStatus(v + ' not found', 'err');
+  }
+  await sleep(1100);
+  if (token === bst.token) {
+    bst.elems.forEach((g) => g.classList.remove('hl', 'found', 'new'));
+  }
+  bst.busy = false;
+});
+
+$('bstDelete').addEventListener('click', async () => {
+  const v = +$('bstValue').value;
+  if (Number.isNaN(v)) return;
+  if (!bst.root) {
+    bstSetStatus('Tree is empty', 'warn');
+    return;
+  }
+  if (bst.busy) return;
+  bst.busy = true;
+  const token = bst.token;
+  const { path, found } = bstPath(bst.root, v);
+  for (const nd of path) {
+    const g = bst.elems.get(nd.value);
+    if (g) g.classList.add('hl');
+    await sleep(240);
+    if (token !== bst.token) { bst.busy = false; return; }
+  }
+  if (!found) {
+    path.forEach((nd) => {
+      const g = bst.elems.get(nd.value);
+      if (g) g.classList.remove('hl');
+    });
+    bstSetStatus(v + ' not found', 'err');
+    bst.busy = false;
+    return;
+  }
+  bst.root = bstDeleteValue(bst.root, v);
+  renderBST();
+  bstSetStatus('Deleted ' + v, 'ok');
+  bst.busy = false;
+});
+
+$('bstRandom').addEventListener('click', () => {
+  bst.root = null;
+  const seen = new Set();
+  while (seen.size < 12) seen.add(Math.floor(Math.random() * 90) + 5);
+  [...seen].forEach((v) => bstInsertValue(v));
+  renderBST();
+  bstSetStatus('Random tree with 12 nodes', 'ok');
+});
+
+$('bstClear').addEventListener('click', () => {
+  bst.root = null;
+  renderBST();
+  bstSetStatus('Empty tree', '');
+});
+
+/* =====================================================================
+   GRAPH
+   ===================================================================== */
+const GRAPH_NODES = {
+  A: [90, 60],
+  B: [230, 50],
+  C: [380, 80],
+  D: [140, 190],
+  E: [320, 170],
+  F: [470, 200],
+  G: [200, 320],
+  H: [370, 310],
+  I: [510, 320]
+};
+const GRAPH_EDGES = [
+  ['A', 'B'], ['A', 'D'], ['B', 'C'], ['B', 'E'], ['C', 'F'],
+  ['D', 'E'], ['D', 'G'], ['E', 'F'], ['E', 'G'], ['F', 'I'],
+  ['G', 'H'], ['H', 'I'], ['C', 'I']
+];
+
+const graph = { elems: new Map(), edgeEls: new Map(), busy: false, token: 0 };
+
+const edgeKey = (a, b) => [a, b].sort().join('-');
+
+function graphSetStatus(text, cls) {
+  const el = $('graphStatus');
+  el.textContent = text;
+  el.className = 'pill ' + (cls || '');
+}
+
+function graphAdjacency() {
+  const adj = {};
+  Object.keys(GRAPH_NODES).forEach((id) => (adj[id] = []));
+  GRAPH_EDGES.forEach(([a, b]) => {
+    adj[a].push(b);
+    adj[b].push(a);
+  });
+  Object.values(adj).forEach((l) => l.sort());
+  return adj;
+}
+
+function renderGraph() {
+  const svgEl = $('graphSvg');
+  svgEl.innerHTML = '';
+  graph.elems = new Map();
+  graph.edgeEls = new Map();
+  GRAPH_EDGES.forEach(([a, b]) => {
+    const [x1, y1] = GRAPH_NODES[a];
+    const [x2, y2] = GRAPH_NODES[b];
+    const line = svg('line', { x1, y1, x2, y2, class: 'edge' });
+    svgEl.appendChild(line);
+    graph.edgeEls.set(edgeKey(a, b), line);
+  });
+  Object.entries(GRAPH_NODES).forEach(([id, [x, y]]) => {
+    const g = svg('g', { class: 'gnode' });
+    g.appendChild(svg('circle', { cx: x, cy: y, r: 19 }));
+    const t = svg('text', { x, y });
+    t.textContent = id;
+    g.appendChild(t);
+    svgEl.appendChild(g);
+    graph.elems.set(id, g);
+  });
+}
+
+function graphReset() {
+  graph.token++;
+  graph.busy = false;
+  graph.elems.forEach((g) => g.classList.remove('visited', 'current', 'queued'));
+  graph.edgeEls.forEach((l) => l.classList.remove('active'));
+  $('graphOrder').textContent = '—';
+  $('graphFrontier').textContent = '—';
+  graphSetStatus('Reset', '');
+}
+
+async function graphRun(mode) {
+  if (graph.busy) return;
+  graph.busy = true;
+  const start = $('graphStart').value;
+  graphReset();
+  const token = graph.token;
+  const adj = graphAdjacency();
+  const visited = new Set([start]);
+  const frontier = [start];
+  const order = [];
+  graph.elems.get(start).classList.add('queued');
+  $('graphOrder').textContent = '—';
+  await sleep(300);
+  while (frontier.length) {
+    if (token !== graph.token) { graph.busy = false; return; }
+    const node = mode === 'bfs' ? frontier.shift() : frontier.pop();
+    order.push(node);
+    const g = graph.elems.get(node);
+    g.classList.remove('queued');
+    g.classList.add('current');
+    $('graphOrder').textContent = order.join(' → ');
+    $('graphFrontier').textContent = frontier.length ? frontier.join(', ') : '—';
+    await sleep(360);
+    if (token !== graph.token) { graph.busy = false; return; }
+    for (const nb of adj[node]) {
+      if (visited.has(nb)) continue;
+      visited.add(nb);
+      frontier.push(nb);
+      const line = graph.edgeEls.get(edgeKey(node, nb));
+      if (line) line.classList.add('active');
+      graph.elems.get(nb).classList.add('queued');
+      $('graphFrontier').textContent = frontier.join(', ');
+      await sleep(160);
+      if (token !== graph.token) { graph.busy = false; return; }
+    }
+    g.classList.remove('current');
+    g.classList.add('visited');
+    $('graphFrontier').textContent = frontier.length ? frontier.join(', ') : '—';
+    await sleep(120);
+  }
+  graphSetStatus('Visited ' + order.length + ' nodes', 'ok');
+  graph.busy = false;
+}
+
+function populateGraph() {
+  const sel = $('graphStart');
+  sel.innerHTML = '';
+  Object.keys(GRAPH_NODES).forEach((id) => {
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = id;
+    sel.appendChild(o);
+  });
+  sel.value = 'A';
+}
+
+$('graphBFS').addEventListener('click', () => graphRun('bfs'));
+$('graphDFS').addEventListener('click', () => graphRun('dfs'));
+$('graphReset').addEventListener('click', graphReset);
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+buildSortArray();
+updateSortInfo();
+buildSearchArray();
+renderStack();
+renderQueue();
+renderList();
+renderBST();
+populateGraph();
+renderGraph();
+graphSetStatus('Ready', '');
+</script>
+</body>
+</html>
