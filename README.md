@@ -2,7 +2,7 @@
 
 # AlgoViz
 
-**Interactive visualizations of sorting, searching, stacks, queues, linked lists, binary search trees, and graph traversals — all in one dependency-free HTML file.**
+**Interactive visualizations of sorting, searching, stacks, queues, linked lists, binary search trees, graph traversals, and head-to-head algorithm races — all in one dependency-free HTML file.**
 
 [![Single file](https://img.shields.io/badge/single%20file-algoviz.html-7c5cff)](algoviz.html)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22d3ee)](#)
@@ -29,6 +29,7 @@ Perfect for students seeing these structures for the first time, for teachers de
 | **Linked List** | Insert at head/tail/index, delete by value, reverse, and a node-by-node traversal animation |
 | **BST** | Insert, search (with animated path highlighting), delete, and random tree generation — auto-laid-out with SVG |
 | **Graph** | BFS vs DFS on a 9-node graph — visited coloring, cyan discovery edges, live visit order and frontier |
+| **Compare** | Race up to four sorting algorithms on the same array with live comparison/write counts, tick progress and a winner — plus complexity cheat sheets for sorting, searching and data structures |
 
 All animations are driven by one cancellable async step loop, so pausing, restarting, or switching arrays mid-run never leaves the UI in a broken state.
 
@@ -41,6 +42,10 @@ All animations are driven by one cancellable async step loop, so pausing, restar
 | ![Binary search tree](docs/bst.png) | ![Breadth-first search](docs/graph.png) |
 | **Stack & Queue** | **Linked List** |
 | ![Stack and queue](docs/stack-queue.png) | ![Linked list](docs/linked-list.png) |
+
+**Compare** — race sorting algorithms on an identical array, then browse the complexity cheat sheets:
+
+![Algorithm comparison](docs/compare.png)
 
 ## Run it
 
@@ -76,6 +81,7 @@ LICENSE        MIT
 
 - **No dependencies.** Vanilla HTML, CSS, and JavaScript. No bundler, no CDN, no fonts.
 - **One animation engine.** Every algorithm is an `async` function that calls `await step(token)` between operations. A token comparison makes cancellation instant and safe, and a `paused` flag parks the loop without race conditions.
+- **Fair algorithm races.** The Compare tab records each algorithm's comparisons and writes on an identical array, then replays those traces in lockstep so every lane advances by the same amount of work per tick.
 - **DOM-based bars, SVG-based trees and graphs.** Bar heights and colors are cheap to update; trees and graphs are laid out and redrawn as SVG on each structural change.
 - **Consistent visual language.** Amber = comparing, pink = swap/write, magenta = pivot, green = done.
 

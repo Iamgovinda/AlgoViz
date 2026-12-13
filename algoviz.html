@@ -4,165 +4,496 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
+<meta name="description" content="AlgoViz — interactive, dependency-free visualizations of sorting, searching, stacks, queues, linked lists, BSTs and graphs, with a live algorithm race." />
 <title>AlgoViz — Data Structures &amp; Algorithms Visualizer</title>
 <style>
+  :root {
+    --bg: #070b17;
+    --surface: rgba(17, 24, 47, .72);
+    --surface-2: rgba(24, 33, 63, .7);
+    --line: rgba(120, 140, 210, .16);
+    --line-strong: rgba(130, 150, 230, .32);
+    --text: #eef2ff;
+    --muted: #93a0c4;
+    --faint: #6b779b;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --grad: linear-gradient(135deg, #7c5cff, #22d3ee);
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --radius: 18px;
+    --shadow: 0 22px 55px rgba(3, 7, 20, .55);
+  }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
+    min-height: 100vh;
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     background:
-      radial-gradient(1200px 600px at 8% -10%, #1b2450 0%, transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, #241a44 0%, transparent 55%),
-      #0a0e1c;
-    color: #e8ecff;
-    min-height: 100vh;
+      radial-gradient(1100px 560px at 6% -12%, #1b2450 0%, transparent 60%),
+      radial-gradient(900px 520px at 102% -4%, #241a44 0%, transparent 55%),
+      radial-gradient(800px 500px at 50% 120%, rgba(34, 211, 238, .07) 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
   }
-  header { padding: 26px 28px 0; max-width: 1280px; margin: 0 auto; }
-  .brand { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(124, 140, 220, .04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124, 140, 220, .04) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 72%);
+  }
+
+  /* ---------- header ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(7, 11, 23, .82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-in {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 14px 26px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
   .logo {
-    width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
-    background: linear-gradient(135deg, #7c5cff, #22d3ee); color: #08101f;
-    font-size: 23px; font-weight: 800; box-shadow: 0 8px 24px rgba(124, 92, 255, .35);
+    width: 48px; height: 48px; flex: 0 0 auto;
+    border-radius: 14px;
+    display: grid; place-items: center;
+    background: var(--grad);
+    color: #07101f;
+    box-shadow: 0 10px 26px rgba(124, 92, 255, .38), inset 0 1px rgba(255, 255, 255, .35);
+    animation: float 7s ease-in-out infinite;
   }
-  h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
-  .brand p { margin: 3px 0 0; color: #8b96b8; font-size: 13px; }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #1e2745; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .brand-text h1 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: .2px;
+    line-height: 1.15;
+  }
+  .brand-text h1 span {
+    background: linear-gradient(135deg, #a78bfa, #67e8f9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand-text p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .header-meta { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .meta-chip {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    background: rgba(20, 28, 54, .6);
+    border-radius: 999px;
+    padding: 5px 11px;
+    white-space: nowrap;
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 13px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
-    background: transparent; border: none; color: #8b96b8; padding: 11px 16px;
-    font-size: 14px; border-radius: 10px 10px 0 0; cursor: pointer;
-    position: relative; transition: .15s; font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 9px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s, transform .15s;
+    font-family: inherit;
+    white-space: nowrap;
   }
-  .tab:hover { color: #cdd6ff; background: #141b36; }
-  .tab.active { color: #fff; background: #141b36; }
-  .tab.active::after {
-    content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px;
-    height: 2px; border-radius: 2px;
-    background: linear-gradient(90deg, #7c5cff, #22d3ee);
+  .tab svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  .tab:hover { color: #dbe3ff; background: rgba(30, 40, 76, .6); }
+  .tab.active {
+    background: var(--grad);
+    color: #08101f;
+    border-color: transparent;
+    box-shadow: 0 8px 20px rgba(124, 92, 255, .32);
   }
-  main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 70px; }
+  .tab.active:hover { color: #08101f; }
+
+  /* ---------- layout ---------- */
+  main { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 24px 26px 54px; }
   .panel { display: none; }
-  .panel.active { display: block; animation: fade .25s ease; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .panel.active { display: block; animation: fade .28s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
   .card {
-    background: linear-gradient(180deg, rgba(23, 31, 60, .85), rgba(14, 20, 40, .92));
-    border: 1px solid #1f2949; border-radius: 16px; padding: 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    position: relative;
+    background: linear-gradient(160deg, rgba(20, 28, 54, .86), rgba(11, 17, 35, .92));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
   }
-  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
-  .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8b96b8; }
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(180, 200, 255, .26), transparent);
+    pointer-events: none;
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .card-head h2 { margin: 0; }
+  .sub { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; max-width: 62ch; line-height: 1.5; }
+  h2 { font-size: 15.5px; margin: 0 0 14px; letter-spacing: .1px; }
+  h2 .muted { font-weight: 400; }
+  .pad0 { padding: 0; }
+
+  /* ---------- controls ---------- */
+  .controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+  .spacer { flex: 1 1 auto; }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
   select, input[type=number] {
-    background: #0d1428; border: 1px solid #26315a; color: #e8ecff;
-    border-radius: 9px; padding: 8px 10px; font-size: 13px; outline: none;
-    min-width: 110px; font-family: inherit;
+    background: rgba(10, 16, 33, .85);
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13px;
+    outline: none;
+    min-width: 118px;
+    font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
   }
-  select:focus, input[type=number]:focus { border-color: #7c5cff; }
-  input[type=range] { accent-color: #7c5cff; width: 140px; }
+  input[type=number] { width: 118px; }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2393a0c4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+  }
+  select:focus, input[type=number]:focus, input[type=range]:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, .22);
+  }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  output {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: rgba(124, 92, 255, .12);
+    border: 1px solid rgba(124, 92, 255, .3);
+    border-radius: 7px;
+    padding: 3px 8px;
+    min-width: 36px;
+    text-align: center;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 150px;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(124, 92, 255, .95), rgba(34, 211, 238, .85));
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--accent);
+    box-shadow: 0 4px 12px rgba(124, 92, 255, .55);
+    cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--accent);
+    box-shadow: 0 4px 12px rgba(124, 92, 255, .55);
+    cursor: grab;
+  }
   .btn {
-    background: #171f3d; border: 1px solid #2a3560; color: #dfe6ff;
-    padding: 9px 14px; border-radius: 9px; font-size: 13px; cursor: pointer;
-    transition: .15s; font-weight: 500; font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: rgba(31, 41, 78, .78);
+    border: 1px solid var(--line-strong);
+    color: #dfe6ff;
+    padding: 10px 15px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, background .15s, border-color .15s, filter .15s;
+    font-family: inherit;
   }
-  .btn:hover:not(:disabled) { background: #1f2a52; border-color: #3b4a86; transform: translateY(-1px); }
+  .btn:hover:not(:disabled) { background: rgba(43, 56, 104, .92); border-color: #4a5c9e; transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn.primary {
-    background: linear-gradient(135deg, #6d4dff, #4f7cff);
-    border-color: transparent; box-shadow: 0 6px 18px rgba(109, 77, 255, .3);
+    background: linear-gradient(135deg, #7c5cff, #4f7cff);
+    border-color: transparent;
+    box-shadow: 0 8px 22px rgba(109, 77, 255, .35);
+    color: #fff;
   }
-  .btn.primary:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
   .btn.ghost { background: transparent; }
 
-  /* ---- sorting ---- */
+  /* ---------- status / stats ---------- */
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(13, 20, 40, .72);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stat b {
+    color: #fff;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .stat.info { background: transparent; border-color: transparent; padding: 0; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(26, 34, 66, .8);
+    border: 1px solid var(--line-strong);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: .2s;
+  }
+  .pill::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 auto;
+  }
+  .pill.run  { background: rgba(124, 92, 255, .15); border-color: rgba(124, 92, 255, .55); color: #c7b8ff; }
+  .pill.ok   { background: rgba(16, 185, 129, .14); border-color: rgba(5, 150, 105, .7); color: #6ee7b7; }
+  .pill.warn { background: rgba(245, 158, 11, .12); border-color: rgba(180, 83, 9, .7); color: #fcd34d; }
+  .pill.err  { background: rgba(239, 68, 68, .12); border-color: rgba(185, 28, 28, .7); color: #fca5a5; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .hint { margin: 14px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; color: var(--muted); font-size: 11.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+  /* ---------- sorting ---------- */
   .bars {
-    display: flex; align-items: flex-end; gap: 2px; height: 330px;
-    padding: 10px 6px 0; border-radius: 12px; overflow: hidden;
-    background: radial-gradient(ellipse at 50% 100%, rgba(124, 92, 255, .09), transparent 70%);
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 340px;
+    padding: 14px 10px 0;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 140, 210, .09);
+    background:
+      linear-gradient(180deg, rgba(124, 92, 255, .07), rgba(34, 211, 238, .02)),
+      repeating-linear-gradient(180deg, transparent 0 59px, rgba(140, 160, 230, .06) 59px 60px);
   }
   .bar {
-    flex: 1 1 0; min-height: 3px; border-radius: 3px 3px 0 0;
-    background: linear-gradient(180deg, #5b7cfa, #7c5cff);
-    transition: background .08s;
+    flex: 1 1 0;
+    min-height: 4px;
+    border-radius: 4px 4px 2px 2px;
+    background: linear-gradient(180deg, #6f90ff, #7c5cff);
+    box-shadow: inset 0 1px rgba(255, 255, 255, .25);
+    transition: height .12s ease, background .1s;
   }
+  .bar:hover { filter: brightness(1.25); }
   .bar.compare { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
   .bar.swap    { background: linear-gradient(180deg, #f472b6, #ef4444); }
   .bar.pivot   { background: linear-gradient(180deg, #e879f9, #c026d3); }
   .bar.sorted  { background: linear-gradient(180deg, #34d399, #059669); }
 
-  /* ---- stats ---- */
-  .stats { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 16px; font-size: 13px; color: #9aa5c8; }
-  .stats b { color: #fff; }
-  .pill {
-    padding: 4px 12px; border-radius: 999px; background: #1a2242;
-    border: 1px solid #2a3560; font-size: 12px; color: #9aa5c8; margin-left: auto;
-    transition: .2s;
-  }
-  .pill.run  { background: rgba(124, 92, 255, .15); border-color: #6d4dff; color: #c7b8ff; }
-  .pill.ok   { background: rgba(16, 185, 129, .14); border-color: #059669; color: #6ee7b7; }
-  .pill.warn { background: rgba(245, 158, 11, .12); border-color: #b45309; color: #fcd34d; }
-  .pill.err  { background: rgba(239, 68, 68, .12); border-color: #b91c1c; color: #fca5a5; }
-  .muted { color: #8b96b8; font-size: 12px; }
-
-  /* ---- searching ---- */
-  .cells { display: flex; gap: 6px; padding: 26px 4px; justify-content: center; overflow-x: auto; }
+  /* ---------- searching ---------- */
+  .cells { display: flex; gap: 6px; padding: 28px 4px; justify-content: center; overflow-x: auto; }
   .cell {
-    min-width: 40px; height: 54px; display: grid; place-items: center;
-    border-radius: 9px; background: #131c36; border: 1px solid #26315a;
-    font-size: 13px; font-weight: 600; transition: all .18s; flex: 0 0 auto;
+    min-width: 42px; height: 56px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #16203f, #111932);
+    border: 1px solid var(--line-strong);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .18s;
+    flex: 0 0 auto;
   }
-  .cell.active { background: #6d4dff; border-color: #8b74ff; color: #fff; transform: translateY(-6px); box-shadow: 0 8px 18px rgba(109, 77, 255, .4); }
-  .cell.pivot  { background: #c026d3; border-color: #e879f9; color: #fff; transform: translateY(-6px); }
-  .cell.found  { background: #059669; border-color: #34d399; color: #fff; transform: translateY(-6px); box-shadow: 0 8px 18px rgba(5, 150, 105, .45); }
-  .cell.dim    { opacity: .22; }
+  .cell.active { background: #6d4dff; border-color: #8b74ff; color: #fff; transform: translateY(-6px); box-shadow: 0 10px 22px rgba(109, 77, 255, .45); }
+  .cell.pivot  { background: #c026d3; border-color: #e879f9; color: #fff; transform: translateY(-6px); box-shadow: 0 10px 22px rgba(192, 38, 211, .4); }
+  .cell.found  { background: #059669; border-color: #34d399; color: #fff; transform: translateY(-6px); box-shadow: 0 10px 22px rgba(5, 150, 105, .45); }
+  .cell.dim    { opacity: .2; }
 
-  /* ---- stack / queue ---- */
+  /* ---------- stack / queue ---------- */
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
-  h2 { font-size: 15px; margin: 0 0 14px; }
-  h2 .muted { font-weight: 400; }
   .stack {
-    min-height: 300px; display: flex; flex-direction: column-reverse; gap: 6px;
-    padding: 12px; border: 1px dashed #26315a; border-radius: 12px;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+    padding: 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
     border-bottom: 3px solid #3b4a86;
+    background: linear-gradient(0deg, rgba(124, 92, 255, .05), transparent 55%);
   }
   .snode, .qnode {
+    position: relative;
     background: linear-gradient(135deg, #1e2a52, #28356b);
-    border: 1px solid #3b4a86; border-radius: 9px; padding: 10px;
-    text-align: center; font-weight: 600;
+    border: 1px solid #3b4a86;
+    border-radius: 9px;
+    padding: 10px;
+    text-align: center;
+    font-weight: 600;
+    color: #dfe6ff;
   }
   .snode.top {
     background: linear-gradient(135deg, #4f3bb3, #6d4dff);
     border-color: #8b74ff;
+    box-shadow: 0 8px 20px rgba(109, 77, 255, .3);
+  }
+  .snode.top::after {
+    content: 'top';
+    position: absolute;
+    right: 9px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #e9e3ff;
+    opacity: .75;
   }
   .snode.enter, .qnode.enter { animation: pop .3s ease; }
-  @keyframes pop { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .queue {
-    min-height: 110px; display: flex; align-items: center; gap: 6px; padding: 12px;
-    border: 1px dashed #26315a; border-radius: 12px;
-    border-right: 3px solid #3b4a86; overflow: hidden; justify-content: flex-end;
+    min-height: 106px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+    border-right: 3px solid #3b4a86;
+    overflow: hidden;
+    justify-content: flex-end;
+    background: linear-gradient(90deg, transparent, rgba(34, 211, 238, .05));
   }
   .queue .qnode { padding: 10px 16px; }
-  .log { max-height: 160px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #9aa5c8; }
-  .log-line { padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
-  .log-line:first-child { color: #cdd6ff; }
+  .log {
+    max-height: 170px;
+    overflow-y: auto;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .log-line { padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+  .log-line:first-child { color: #d5dcff; }
 
-  /* ---- linked list ---- */
+  /* ---------- linked list ---------- */
   .list-wrap {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 28px 8px; min-height: 110px; overflow-x: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 30px 8px;
+    min-height: 110px;
+    overflow-x: auto;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 20% 100%, rgba(124, 92, 255, .07), transparent 65%);
   }
   .llist { display: flex; align-items: center; }
   .lnode {
     background: linear-gradient(135deg, #1e2a52, #28356b);
-    border: 1px solid #3b4a86; border-radius: 9px; padding: 12px 16px;
-    font-weight: 600; min-width: 46px; text-align: center; transition: .2s;
+    border: 1px solid #3b4a86;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-weight: 600;
+    min-width: 46px;
+    text-align: center;
+    transition: .2s;
+    color: #dfe6ff;
   }
   .lnode.active { background: #6d4dff; border-color: #8b74ff; transform: scale(1.08); box-shadow: 0 0 0 4px rgba(109, 77, 255, .2); }
   .lnode.visited { background: #059669; border-color: #34d399; }
   .larrow { color: #5a6aa0; padding: 0 6px; font-size: 16px; }
   .null { color: #5a6aa0; font-style: italic; padding: 0 6px; }
-  .ptr { color: #22d3ee; font-weight: 600; font-size: 13px; }
+  .ptr { color: var(--accent-2); font-weight: 700; font-size: 13px; }
 
-  /* ---- tree / graph ---- */
-  .pad0 { padding: 0; overflow: hidden; }
+  /* ---------- tree / graph ---------- */
+  .svg-frame {
+    margin-top: 16px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 140, 210, .13);
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(124, 92, 255, .09), transparent 65%),
+      rgba(7, 12, 25, .55);
+  }
   #bstSvg, #graphSvg { width: 100%; height: auto; display: block; }
   .tedge { stroke: #2a3560; stroke-width: 2; }
   .tnode circle { fill: #162040; stroke: #33427a; stroke-width: 2; transition: .2s; }
@@ -178,40 +509,251 @@
   .gnode.visited circle { fill: #0f3d2e; stroke: #34d399; }
   .gnode.current circle { stroke: #f59e0b; stroke-width: 4; fill: #2a2414; }
   .gnode.queued circle { stroke: #7c5cff; stroke-width: 3; }
-  .hint { margin-top: 12px; }
+
+  /* ---------- compare / race ---------- */
+  .race-pick { margin-bottom: 16px; }
+  .field-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 8px;
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    background: rgba(17, 25, 49, .8);
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .15s;
+    font-family: inherit;
+  }
+  .chip:hover:not(:disabled) { border-color: #4a5c9e; color: #dbe3ff; }
+  .chip.selected {
+    background: rgba(124, 92, 255, .2);
+    border-color: rgba(124, 92, 255, .75);
+    color: #e8e1ff;
+    box-shadow: inset 0 0 0 1px rgba(124, 92, 255, .25);
+  }
+  .chip:disabled { opacity: .4; cursor: not-allowed; }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .race-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 16px; }
+  .race-lane {
+    background: rgba(9, 14, 29, .68);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .race-lane.winner {
+    border-color: rgba(52, 211, 153, .55);
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, .22), 0 12px 30px rgba(5, 150, 105, .12);
+  }
+  .lane-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lane-name { font-weight: 700; font-size: 13px; }
+  .lane-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: #c7b8ff;
+    background: rgba(124, 92, 255, .13);
+    border: 1px solid rgba(124, 92, 255, .35);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .race-lane.winner .lane-badge { color: #6ee7b7; background: rgba(16, 185, 129, .13); border-color: rgba(5, 150, 105, .55); }
+  .lane-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 96px;
+    padding: 6px 4px 0;
+    border-radius: 9px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(124, 92, 255, .08), transparent);
+  }
+  .lane-bar {
+    flex: 1 1 0;
+    min-height: 3px;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(180deg, #6f90ff, #7c5cff);
+    transition: height .08s linear, background .2s;
+  }
+  .race-lane.finished .lane-bar { background: linear-gradient(180deg, #34d399, #059669); }
+  .lane-foot { display: flex; gap: 14px; align-items: center; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+  .lane-foot b {
+    color: #fff;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .lane-ops { margin-left: auto; font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 11px; color: var(--faint); }
+  .progress { height: 4px; border-radius: 999px; background: rgba(120, 140, 210, .16); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad); transition: width .1s linear; }
+
+  /* ---------- tables ---------- */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 680px; }
+  .cmp-table th {
+    position: sticky;
+    top: 0;
+    background: rgba(11, 17, 35, .97);
+    text-align: left;
+    padding: 11px 14px;
+    color: var(--faint);
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .cmp-table td { padding: 11px 14px; border-bottom: 1px solid rgba(120, 140, 210, .08); color: #c9d3ef; }
+  .cmp-table tbody tr:last-child td { border-bottom: none; }
+  .cmp-table tbody tr[data-sort-algo] { cursor: pointer; }
+  .cmp-table tbody tr[data-sort-algo]:hover { background: rgba(124, 92, 255, .08); }
+  .cmp-table .name { font-weight: 700; color: #fff; white-space: nowrap; }
+  .cmp-table .notes { color: var(--muted); min-width: 240px; }
+  .cx {
+    display: inline-block;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .cx.fast { color: #6ee7b7; background: rgba(16, 185, 129, .1); border-color: rgba(16, 185, 129, .32); }
+  .cx.mid  { color: #fcd34d; background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .32); }
+  .cx.slow { color: #fca5a5; background: rgba(239, 68, 68, .1); border-color: rgba(239, 68, 68, .32); }
+  .yn { font-size: 11.5px; font-weight: 700; }
+  .yn.yes { color: #6ee7b7; }
+  .yn.no  { color: #fca5a5; }
+  .cmp-table .muted-cell { color: var(--faint); }
+
+  /* ---------- footer ---------- */
+  .site-foot { position: relative; z-index: 1; border-top: 1px solid var(--line); margin-top: 10px; }
+  .foot-in {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 26px 28px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: var(--faint);
+    font-size: 12px;
+  }
+  .foot-in a { color: var(--muted); text-decoration: none; }
+  .foot-in a:hover { color: var(--accent-2); }
+
+  @media (max-width: 860px) {
+    .header-meta { display: none; }
+    .brand-text h1 { font-size: 19px; }
+    .logo { width: 44px; height: 44px; }
+    .header-in { padding: 12px 16px 0; }
+    main { padding: 18px 16px 44px; }
+    .foot-in { padding: 18px 16px 24px; }
+    .card { padding: 16px; }
+    .bars { height: 280px; }
+    input[type=range] { width: 128px; }
+  }
+  @media (max-width: 700px) {
+    .tabs { flex-wrap: wrap; overflow: visible; gap: 6px; }
+    .tab { padding: 8px 12px; font-size: 12.5px; }
+    .header-in { gap: 12px; }
+    .card-head { gap: 10px; }
+    .stat { padding: 5px 9px; }
+    .cmp-table { min-width: 620px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    html { scroll-behavior: auto; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <div class="logo">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#08101f" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3.5 20 12l-8 8.5L4 12z" />
-        <path d="M12 8 16 12l-4 4-4-4z" />
-      </svg>
+  <div class="header-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#08101f" stroke-width="2" stroke-linejoin="round">
+          <path d="M12 3.5 20 12l-8 8.5L4 12z" />
+          <path d="M12 8 16 12l-4 4-4-4z" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Algo<span>Viz</span></h1>
+        <p>Interactive data structures &amp; algorithms, in one file</p>
+      </div>
+      <div class="header-meta">
+        <span class="meta-chip">7 visualizers</span>
+        <span class="meta-chip">0 dependencies</span>
+        <span class="meta-chip">Runs offline</span>
+      </div>
     </div>
-    <div>
-      <h1>AlgoViz</h1>
-      <p>Interactive visualization of data structures &amp; algorithms</p>
-    </div>
+    <nav class="tabs" id="tabs" aria-label="Visualizers">
+      <button class="tab active" data-target="panel-sort">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+        Sorting
+      </button>
+      <button class="tab" data-target="panel-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        Searching
+      </button>
+      <button class="tab" data-target="panel-sq">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 21 8l-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+        Stack &amp; Queue
+      </button>
+      <button class="tab" data-target="panel-list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h9"/></svg>
+        Linked List
+      </button>
+      <button class="tab" data-target="panel-bst">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M11 7 7 16M13 7l4 9"/></svg>
+        BST
+      </button>
+      <button class="tab" data-target="panel-graph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m7.8 16.5 8.4-9M8 18h8"/></svg>
+        Graph
+      </button>
+      <button class="tab" data-target="panel-compare">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V8m0 0L1.5 11M4 8l2.5 3"/><path d="M20 7v9m0 0 2.5-3M20 16l-2.5-3"/><path d="M9 12h6"/></svg>
+        Compare
+      </button>
+    </nav>
   </div>
-  <nav class="tabs" id="tabs">
-    <button class="tab active" data-target="panel-sort">Sorting</button>
-    <button class="tab" data-target="panel-search">Searching</button>
-    <button class="tab" data-target="panel-sq">Stack &amp; Queue</button>
-    <button class="tab" data-target="panel-list">Linked List</button>
-    <button class="tab" data-target="panel-bst">BST</button>
-    <button class="tab" data-target="panel-graph">Graph</button>
-  </nav>
 </header>
 
 <main>
   <!-- ================= SORTING ================= -->
   <section class="panel active" id="panel-sort">
     <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Sorting visualizer</h2>
+          <p class="sub">Watch comparisons, swaps and pivots reorder the array in real time.</p>
+        </div>
+        <span id="sortStatus" class="pill">Ready</span>
+      </div>
       <div class="controls">
-        <label class="field">SORTING ALGORITHM
+        <label class="field">Algorithm
           <select id="sortAlgo">
             <option value="bubble">Bubble Sort</option>
             <option value="selection">Selection Sort</option>
@@ -221,50 +763,68 @@
             <option value="heap">Heap Sort</option>
           </select>
         </label>
-        <label class="field">ARRAY SIZE
-          <input type="range" id="sortSize" min="8" max="64" value="26" />
+        <label class="field">Array size
+          <span class="range-row">
+            <input type="range" id="sortSize" min="8" max="64" value="26" />
+            <output id="sortSizeVal">26</output>
+          </span>
         </label>
-        <label class="field">SPEED
-          <input type="range" id="sortSpeed" min="1" max="100" value="70" />
+        <label class="field">Speed
+          <span class="range-row">
+            <input type="range" id="sortSpeed" min="1" max="100" value="70" />
+            <output id="sortSpeedVal">70</output>
+          </span>
         </label>
+        <div class="spacer"></div>
         <button id="sortNew" class="btn">New Array</button>
         <button id="sortStart" class="btn primary">Sort</button>
-        <button id="sortPause" class="btn">Pause</button>
+        <button id="sortPause" class="btn" disabled>Pause</button>
       </div>
       <div class="bars" id="sortBars"></div>
       <div class="stats">
-        <span>Comparisons: <b id="sortCmp">0</b></span>
-        <span>Moves: <b id="sortMoves">0</b></span>
-        <span id="sortInfo" class="muted">Bubble Sort — O(n²) time · O(1) space</span>
-        <span id="sortStatus" class="pill">Ready</span>
+        <span class="stat">Comparisons <b id="sortCmp">0</b></span>
+        <span class="stat">Moves <b id="sortMoves">0</b></span>
+        <span class="stat info"><span id="sortInfo" class="muted">Bubble Sort — O(n²) average · O(1) space</span></span>
       </div>
-      <p class="hint muted">Legend — <span style="color:#fbbf24">amber</span> = comparing · <span style="color:#f472b6">pink</span> = swap/write · <span style="color:#e879f9">magenta</span> = pivot · <span style="color:#34d399">green</span> = sorted</p>
+      <div class="legend">
+        <span><i class="dot" style="background:#fbbf24"></i>comparing</span>
+        <span><i class="dot" style="background:#f472b6"></i>swap / write</span>
+        <span><i class="dot" style="background:#e879f9"></i>pivot</span>
+        <span><i class="dot" style="background:#34d399"></i>sorted</span>
+      </div>
     </div>
   </section>
 
   <!-- ================= SEARCHING ================= -->
   <section class="panel" id="panel-search">
     <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Searching visualizer</h2>
+          <p class="sub">Binary search halves the search space each step; linear search checks one cell at a time.</p>
+        </div>
+        <span id="searchStatus" class="pill">Ready</span>
+      </div>
       <div class="controls">
-        <label class="field">SEARCH ALGORITHM
+        <label class="field">Search algorithm
           <select id="searchAlgo">
             <option value="binary">Binary Search</option>
             <option value="linear">Linear Search</option>
           </select>
         </label>
-        <label class="field">TARGET
+        <label class="field">Target
           <input type="number" id="searchTarget" value="42" min="1" max="99" />
         </label>
+        <div class="spacer"></div>
         <button id="searchNew" class="btn">New Array</button>
         <button id="searchStart" class="btn primary">Search</button>
       </div>
       <div class="cells" id="searchCells"></div>
       <div class="stats">
-        <span>Steps: <b id="searchSteps">0</b></span>
-        <span>Comparisons: <b id="searchCmp">0</b></span>
-        <span id="searchStatus" class="pill">Ready</span>
+        <span class="stat">Steps <b id="searchSteps">0</b></span>
+        <span class="stat">Comparisons <b id="searchCmp">0</b></span>
       </div>
-      <p class="hint muted">The array is kept sorted so binary search can halve the search space each step. Dimmed cells are ruled out.</p>
+      <p class="hint">The array is kept sorted so binary search can halve the search space each step. Dimmed cells are ruled out.</p>
     </div>
   </section>
 
@@ -274,39 +834,46 @@
       <div class="card">
         <h2>Stack <span class="muted">· LIFO — last in, first out</span></h2>
         <div class="controls">
-          <label class="field">VALUE <input type="number" id="sqValue" value="7" /></label>
+          <label class="field">Value <input type="number" id="sqValue" value="7" /></label>
           <button class="btn primary" id="stackPush">Push</button>
           <button class="btn" id="stackPop">Pop</button>
           <button class="btn ghost" id="stackClear">Clear</button>
         </div>
         <div class="stack" id="stackEl"></div>
-        <div class="stats"><span class="muted" id="stackInfo">Empty stack</span></div>
+        <div class="stats"><span class="stat info"><span class="muted" id="stackInfo">Empty stack</span></span></div>
       </div>
       <div class="card">
         <h2>Queue <span class="muted">· FIFO — first in, first out</span></h2>
         <div class="controls">
-          <label class="field">VALUE <input type="number" id="sqValue2" value="7" /></label>
+          <label class="field">Value <input type="number" id="sqValue2" value="7" /></label>
           <button class="btn primary" id="queueEnq">Enqueue</button>
           <button class="btn" id="queueDeq">Dequeue</button>
           <button class="btn ghost" id="queueClear">Clear</button>
         </div>
         <div class="queue" id="queueEl"></div>
-        <div class="stats"><span class="muted" id="queueInfo">Empty queue</span></div>
+        <div class="stats"><span class="stat info"><span class="muted" id="queueInfo">Empty queue</span></span></div>
       </div>
     </div>
     <div class="card" style="margin-top:18px">
       <h2>Operation log</h2>
       <div class="log" id="sqLog"></div>
     </div>
-    <p class="hint muted">Demo limits: stack holds up to 9 items, queue up to 12. Watch the stack grow from the bottom and the queue fill from the right.</p>
+    <p class="hint">Demo limits: stack holds up to 9 items, queue up to 12. Watch the stack grow from the bottom and the queue fill from the right.</p>
   </section>
 
   <!-- ================= LINKED LIST ================= -->
   <section class="panel" id="panel-list">
     <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Linked list</h2>
+          <p class="sub">Each node stores a value and a pointer to the next node; the last one points to null.</p>
+        </div>
+        <span id="llStatus" class="muted">Empty list</span>
+      </div>
       <div class="controls">
-        <label class="field">VALUE <input type="number" id="llValue" value="5" /></label>
-        <label class="field">INDEX <input type="number" id="llIndex" value="0" min="0" /></label>
+        <label class="field">Value <input type="number" id="llValue" value="5" /></label>
+        <label class="field">Index <input type="number" id="llIndex" value="0" min="0" /></label>
         <button id="llHead" class="btn">Insert Head</button>
         <button id="llTail" class="btn">Insert Tail</button>
         <button id="llAt" class="btn">Insert At</button>
@@ -319,49 +886,234 @@
         <span class="ptr">head →</span>
         <div class="llist" id="listEl"></div>
       </div>
-      <div class="stats"><span class="muted" id="llStatus">Empty list</span></div>
-      <p class="hint muted">Each node stores a value and a pointer to the next node; the last one points to null. Traversal follows the pointers one node at a time.</p>
+      <p class="hint">Traversal follows the pointers one node at a time; the animation highlights each node as it is visited.</p>
     </div>
   </section>
 
   <!-- ================= BST ================= -->
   <section class="panel" id="panel-bst">
-    <div class="controls" style="margin-bottom:18px">
-      <label class="field">VALUE <input type="number" id="bstValue" value="50" /></label>
-      <button id="bstInsert" class="btn primary">Insert</button>
-      <button id="bstSearch" class="btn">Search</button>
-      <button id="bstDelete" class="btn">Delete</button>
-      <button id="bstRandom" class="btn">Random Tree</button>
-      <button id="bstClear" class="btn ghost">Clear</button>
-      <span id="bstStatus" class="pill">Empty tree</span>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Binary search tree</h2>
+          <p class="sub">Insert, search and delete — every left subtree is smaller, every right subtree larger.</p>
+        </div>
+        <span id="bstStatus" class="pill">Empty tree</span>
+      </div>
+      <div class="controls">
+        <label class="field">Value <input type="number" id="bstValue" value="50" /></label>
+        <button id="bstInsert" class="btn primary">Insert</button>
+        <button id="bstSearch" class="btn">Search</button>
+        <button id="bstDelete" class="btn">Delete</button>
+        <button id="bstRandom" class="btn">Random Tree</button>
+        <button id="bstClear" class="btn ghost">Clear</button>
+      </div>
+      <div class="svg-frame">
+        <svg id="bstSvg" viewBox="0 0 760 460" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <p class="hint">Binary search tree invariant: every value in a left subtree is smaller than its parent, every value in a right subtree is larger.</p>
     </div>
-    <div class="card pad0">
-      <svg id="bstSvg" viewBox="0 0 760 460" preserveAspectRatio="xMidYMid meet"></svg>
-    </div>
-    <p class="hint muted">Binary search tree invariant: every value in a left subtree is smaller than its parent, every value in a right subtree is larger.</p>
   </section>
 
   <!-- ================= GRAPH ================= -->
   <section class="panel" id="panel-graph">
-    <div class="controls" style="margin-bottom:18px">
-      <label class="field">START NODE
-        <select id="graphStart"></select>
-      </label>
-      <button id="graphBFS" class="btn primary">BFS</button>
-      <button id="graphDFS" class="btn">DFS</button>
-      <button id="graphReset" class="btn ghost">Reset</button>
-      <span id="graphStatus" class="pill">Ready</span>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Graph traversal</h2>
+          <p class="sub">BFS explores level by level with a queue; DFS dives deep first with a stack.</p>
+        </div>
+        <span id="graphStatus" class="pill">Ready</span>
+      </div>
+      <div class="controls">
+        <label class="field">Start node
+          <select id="graphStart"></select>
+        </label>
+        <button id="graphBFS" class="btn primary">BFS</button>
+        <button id="graphDFS" class="btn">DFS</button>
+        <button id="graphReset" class="btn ghost">Reset</button>
+      </div>
+      <div class="svg-frame">
+        <svg id="graphSvg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="stats">
+        <span class="stat">Visit order <b id="graphOrder">—</b></span>
+        <span class="stat">Frontier <b id="graphFrontier">—</b></span>
+      </div>
+      <p class="hint">Cyan edges are the ones that discovered a new node. Visited nodes turn green; the amber node is being expanded.</p>
     </div>
-    <div class="card pad0">
-      <svg id="graphSvg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+  </section>
+
+  <!-- ================= COMPARE ================= -->
+  <section class="panel" id="panel-compare">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Sorting race</h2>
+          <p class="sub">Same array, same pace. Every tick applies the same number of operations to each lane, so the lane that finishes first does the least work.</p>
+        </div>
+        <span id="raceStatus" class="pill">Ready</span>
+      </div>
+      <div class="race-pick">
+        <span class="field-label">Algorithms · pick 2–4</span>
+        <div class="chips" id="racePick">
+          <button class="chip" data-algo="bubble">Bubble</button>
+          <button class="chip" data-algo="selection">Selection</button>
+          <button class="chip" data-algo="insertion">Insertion</button>
+          <button class="chip" data-algo="merge">Merge</button>
+          <button class="chip" data-algo="quick">Quick</button>
+          <button class="chip" data-algo="heap">Heap</button>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="field">Array size
+          <span class="range-row">
+            <input type="range" id="raceSize" min="8" max="40" value="24" />
+            <output id="raceSizeVal">24</output>
+          </span>
+        </label>
+        <label class="field">Pace
+          <span class="range-row">
+            <input type="range" id="raceSpeed" min="1" max="100" value="75" />
+            <output id="raceSpeedVal">75</output>
+          </span>
+        </label>
+        <div class="spacer"></div>
+        <button id="raceStart" class="btn primary">Start Race</button>
+        <button id="raceReset" class="btn">Reset</button>
+      </div>
+      <div class="race-grid" id="raceGrid"></div>
+      <p class="hint">A comparison and a write are both counted as one operation, so the totals show raw algorithmic work rather than wall-clock time. Add algorithms to see how the curve changes with array size.</p>
     </div>
-    <div class="stats">
-      <span>Visit order: <b id="graphOrder">—</b></span>
-      <span>Frontier: <b id="graphFrontier">—</b></span>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-head">
+        <div>
+          <h2>Complexity cheat sheet</h2>
+          <p class="sub">Click any sorting algorithm to load it in the Sorting tab.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="cmp-table">
+          <thead>
+            <tr><th scope="col">Algorithm</th><th scope="col">Best</th><th scope="col">Average</th><th scope="col">Worst</th><th scope="col">Space</th><th scope="col">Stable</th><th scope="col">Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr data-sort-algo="bubble">
+              <td class="name">Bubble sort</td>
+              <td><span class="cx fast">Ω(n)</span></td>
+              <td><span class="cx slow">Θ(n²)</span></td>
+              <td><span class="cx slow">O(n²)</span></td>
+              <td><span class="cx fast">O(1)</span></td>
+              <td><span class="yn yes">Yes</span></td>
+              <td class="notes">Early exit helps sorted input; mostly a teaching tool.</td>
+            </tr>
+            <tr data-sort-algo="selection">
+              <td class="name">Selection sort</td>
+              <td><span class="cx slow">Ω(n²)</span></td>
+              <td><span class="cx slow">Θ(n²)</span></td>
+              <td><span class="cx slow">O(n²)</span></td>
+              <td><span class="cx fast">O(1)</span></td>
+              <td><span class="yn no">No</span></td>
+              <td class="notes">Minimum number of swaps, but always quadratic.</td>
+            </tr>
+            <tr data-sort-algo="insertion">
+              <td class="name">Insertion sort</td>
+              <td><span class="cx fast">Ω(n)</span></td>
+              <td><span class="cx slow">Θ(n²)</span></td>
+              <td><span class="cx slow">O(n²)</span></td>
+              <td><span class="cx fast">O(1)</span></td>
+              <td><span class="yn yes">Yes</span></td>
+              <td class="notes">Excellent for small or nearly sorted arrays.</td>
+            </tr>
+            <tr data-sort-algo="merge">
+              <td class="name">Merge sort</td>
+              <td><span class="cx mid">Ω(n log n)</span></td>
+              <td><span class="cx mid">Θ(n log n)</span></td>
+              <td><span class="cx mid">O(n log n)</span></td>
+              <td><span class="cx mid">O(n)</span></td>
+              <td><span class="yn yes">Yes</span></td>
+              <td class="notes">Predictable and stable; needs an extra buffer.</td>
+            </tr>
+            <tr data-sort-algo="quick">
+              <td class="name">Quick sort</td>
+              <td><span class="cx mid">Ω(n log n)</span></td>
+              <td><span class="cx mid">Θ(n log n)</span></td>
+              <td><span class="cx slow">O(n²)</span></td>
+              <td><span class="cx fast">O(log n)</span></td>
+              <td><span class="yn no">No</span></td>
+              <td class="notes">Fastest in practice; bad pivots degrade it.</td>
+            </tr>
+            <tr data-sort-algo="heap">
+              <td class="name">Heap sort</td>
+              <td><span class="cx mid">Ω(n log n)</span></td>
+              <td><span class="cx mid">Θ(n log n)</span></td>
+              <td><span class="cx mid">O(n log n)</span></td>
+              <td><span class="cx fast">O(1)</span></td>
+              <td><span class="yn no">No</span></td>
+              <td class="notes">In-place and predictable, but cache-unfriendly.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-    <p class="hint muted">BFS explores level by level with a queue; DFS dives deep first using a stack. Cyan edges are the ones that discovered a new node.</p>
+
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h2>Searching</h2>
+        <div class="table-wrap">
+          <table class="cmp-table" style="min-width:0">
+            <thead>
+              <tr><th scope="col">Algorithm</th><th scope="col">Best</th><th scope="col">Average</th><th scope="col">Worst</th><th scope="col">Space</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="name">Linear search</td>
+                <td><span class="cx fast">Ω(1)</span></td>
+                <td><span class="cx slow">Θ(n)</span></td>
+                <td><span class="cx slow">O(n)</span></td>
+                <td><span class="cx fast">O(1)</span></td>
+              </tr>
+              <tr>
+                <td class="name">Binary search</td>
+                <td><span class="cx fast">Ω(1)</span></td>
+                <td><span class="cx fast">Θ(log n)</span></td>
+                <td><span class="cx fast">O(log n)</span></td>
+                <td><span class="cx fast">O(1)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Binary search needs a sorted array; linear search works on any order.</p>
+      </div>
+      <div class="card">
+        <h2>Data structures</h2>
+        <div class="table-wrap">
+          <table class="cmp-table" style="min-width:0">
+            <thead>
+              <tr><th scope="col">Structure</th><th scope="col">Average</th><th scope="col">Worst case</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="name">Stack</td><td><span class="cx fast">O(1) push/pop</span></td><td class="notes">LIFO — constant time</td></tr>
+              <tr><td class="name">Queue</td><td><span class="cx fast">O(1) enqueue/dequeue</span></td><td class="notes">FIFO — constant time</td></tr>
+              <tr><td class="name">Linked list</td><td><span class="cx fast">O(1) at head</span></td><td class="notes">O(n) search, no random access</td></tr>
+              <tr><td class="name">BST</td><td><span class="cx fast">O(log n) balanced</span></td><td class="notes">O(n) when skewed</td></tr>
+              <tr><td class="name">Graph BFS/DFS</td><td><span class="cx fast">O(V + E)</span></td><td class="notes">Linear in vertices + edges</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Stack and queue operations act at one end, so they stay constant time.</p>
+      </div>
+    </div>
   </section>
 </main>
+
+<footer class="site-foot">
+  <div class="foot-in">
+    <span>AlgoViz — one HTML file, zero dependencies.</span>
+    <a href="https://github.com/Iamgovinda/AlgoViz" target="_blank" rel="noopener">Source on GitHub</a>
+  </div>
+</footer>
 
 <script>
 'use strict';
@@ -377,12 +1129,19 @@ function svg(tag, attrs = {}) {
 }
 
 /* ---------------- tabs ---------------- */
+function activateTab(target) {
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.target === target));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === target));
+}
 document.querySelectorAll('.tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
-    tab.classList.add('active');
-    $(tab.dataset.target).classList.add('active');
+  tab.addEventListener('click', () => activateTab(tab.dataset.target));
+});
+document.querySelectorAll('[data-sort-algo]').forEach((row) => {
+  row.addEventListener('click', () => {
+    $('sortAlgo').value = row.dataset.sortAlgo;
+    updateSortInfo();
+    activateTab('panel-sort');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 });
 
@@ -478,6 +1237,7 @@ function buildSortArray() {
   $('sortStart').disabled = false;
   $('sortStart').textContent = 'Sort';
   $('sortPause').textContent = 'Pause';
+  $('sortPause').disabled = true;
   sortSetStatus('Ready', '');
 }
 
@@ -729,6 +1489,7 @@ async function startSort() {
       $('sortStart').disabled = false;
       $('sortStart').textContent = 'Sort';
       $('sortPause').textContent = 'Pause';
+      $('sortPause').disabled = true;
     }
   }
 }
@@ -1200,7 +1961,6 @@ function renderBST() {
 $('bstInsert').addEventListener('click', async () => {
   const v = +$('bstValue').value;
   if (Number.isNaN(v)) return;
-  if (bst.busy || bst.elems.size > 0 && !bst.root) { /* allow */ }
   if (bst.busy) return;
   bst.busy = true;
   const token = bst.token;
@@ -1446,8 +2206,284 @@ $('graphDFS').addEventListener('click', () => graphRun('dfs'));
 $('graphReset').addEventListener('click', graphReset);
 
 /* =====================================================================
+   COMPARE — sorting race + complexity tables
+   ===================================================================== */
+const RACE_META = {
+  bubble: { name: 'Bubble sort' },
+  selection: { name: 'Selection sort' },
+  insertion: { name: 'Insertion sort' },
+  merge: { name: 'Merge sort' },
+  quick: { name: 'Quick sort' },
+  heap: { name: 'Heap sort' }
+};
+
+/* Records every comparison and write so it can be replayed at a fair pace.
+   Event shapes: { t: 'c' } | { t: 's', i, j } | { t: 'w', i, v } */
+function traceSort(algo, input) {
+  const a = input.slice();
+  const events = [];
+  const cmp = () => events.push({ t: 'c' });
+  const swap = (i, j) => {
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+    events.push({ t: 's', i, j });
+  };
+  const write = (i, v) => {
+    a[i] = v;
+    events.push({ t: 'w', i, v });
+  };
+  const n = a.length;
+
+  if (algo === 'bubble') {
+    for (let i = 0; i < n - 1; i++) {
+      let swapped = false;
+      for (let j = 0; j < n - 1 - i; j++) {
+        cmp();
+        if (a[j] > a[j + 1]) { swap(j, j + 1); swapped = true; }
+      }
+      if (!swapped) break;
+    }
+  } else if (algo === 'selection') {
+    for (let i = 0; i < n - 1; i++) {
+      let min = i;
+      for (let j = i + 1; j < n; j++) {
+        cmp();
+        if (a[j] < a[min]) min = j;
+      }
+      swap(i, min);
+    }
+  } else if (algo === 'insertion') {
+    for (let i = 1; i < n; i++) {
+      const v = a[i];
+      let j = i - 1;
+      while (j >= 0) {
+        cmp();
+        if (a[j] > v) { write(j + 1, a[j]); j--; } else break;
+      }
+      write(j + 1, v);
+    }
+  } else if (algo === 'merge') {
+    const msort = (l, r) => {
+      if (l >= r) return;
+      const m = (l + r) >> 1;
+      msort(l, m);
+      msort(m + 1, r);
+      const left = a.slice(l, m + 1);
+      const right = a.slice(m + 1, r + 1);
+      let i = 0, j = 0, k = l;
+      while (i < left.length && j < right.length) {
+        cmp();
+        if (left[i] <= right[j]) write(k++, left[i++]);
+        else write(k++, right[j++]);
+      }
+      while (i < left.length) write(k++, left[i++]);
+      while (j < right.length) write(k++, right[j++]);
+    };
+    msort(0, n - 1);
+  } else if (algo === 'quick') {
+    const qs = (l, r) => {
+      if (l >= r) return;
+      const pivot = a[r];
+      let i = l;
+      for (let j = l; j < r; j++) {
+        cmp();
+        if (a[j] < pivot) { swap(i, j); i++; }
+      }
+      swap(i, r);
+      qs(l, i - 1);
+      qs(i + 1, r);
+    };
+    qs(0, n - 1);
+  } else if (algo === 'heap') {
+    const sift = (start, size) => {
+      let i = start;
+      while (true) {
+        let largest = i;
+        const l = 2 * i + 1;
+        const r = 2 * i + 2;
+        if (l < size) { cmp(); if (a[l] > a[largest]) largest = l; }
+        if (r < size) { cmp(); if (a[r] > a[largest]) largest = r; }
+        if (largest === i) break;
+        swap(i, largest);
+        i = largest;
+      }
+    };
+    for (let i = (n >> 1) - 1; i >= 0; i--) sift(i, n);
+    for (let end = n - 1; end > 0; end--) {
+      swap(0, end);
+      sift(0, end);
+    }
+  }
+  return events;
+}
+
+const race = { selected: ['bubble', 'merge', 'quick'], token: 0, running: false };
+
+function raceSetStatus(text, cls) {
+  const el = $('raceStatus');
+  el.textContent = text;
+  el.className = 'pill ' + (cls || '');
+}
+
+function updateRacePick() {
+  const chips = [...document.querySelectorAll('#racePick .chip')];
+  const count = race.selected.length;
+  chips.forEach((c) => {
+    const on = race.selected.includes(c.dataset.algo);
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    c.disabled = race.running || (!on && count >= 4);
+  });
+  $('raceStart').disabled = race.running || count < 2;
+}
+
+$('racePick').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (!chip || race.running) return;
+  const algo = chip.dataset.algo;
+  const idx = race.selected.indexOf(algo);
+  if (idx >= 0) {
+    if (race.selected.length <= 2) return;
+    race.selected.splice(idx, 1);
+  } else {
+    if (race.selected.length >= 4) return;
+    race.selected.push(algo);
+  }
+  updateRacePick();
+});
+
+function resetRace() {
+  race.token++;
+  race.running = false;
+  $('raceGrid').innerHTML = '';
+  raceSetStatus('Ready', '');
+  updateRacePick();
+}
+
+async function startRace() {
+  if (race.running) return;
+  const token = ++race.token;
+  race.running = true;
+  updateRacePick();
+  raceSetStatus('Racing…', 'run');
+
+  const n = +$('raceSize').value;
+  const arr = Array.from({ length: n }, () => Math.floor(Math.random() * 90) + 10);
+  const grid = $('raceGrid');
+  grid.innerHTML = '';
+  const algos = [...race.selected];
+  const speed = +$('raceSpeed').value;
+  const batch = Math.max(2, Math.round(speed / 10));
+  const delay = Math.max(8, Math.round(95 - speed * 0.8));
+
+  const lanes = algos.map((algo) => {
+    const events = traceSort(algo, arr);
+    const lane = document.createElement('div');
+    lane.className = 'race-lane';
+    lane.innerHTML =
+      '<div class="lane-head"><span class="lane-name">' + RACE_META[algo].name + '</span>' +
+      '<span class="lane-badge">racing</span></div>' +
+      '<div class="lane-bars"></div>' +
+      '<div class="lane-foot"><span>cmp <b>0</b></span><span>writes <b>0</b></span>' +
+      '<span class="lane-ops">0 ops</span></div>' +
+      '<div class="progress"><i></i></div>';
+    grid.appendChild(lane);
+    const barsEl = lane.querySelector('.lane-bars');
+    const bars = arr.map((v) => {
+      const b = document.createElement('div');
+      b.className = 'lane-bar';
+      b.style.height = v + '%';
+      barsEl.appendChild(b);
+      return b;
+    });
+    return {
+      algo, events, arr: arr.slice(), idx: 0, cmp: 0, moves: 0, done: false,
+      ticks: Math.ceil(events.length / batch),
+      el: lane,
+      badge: lane.querySelector('.lane-badge'),
+      cmpEl: lane.querySelectorAll('.lane-foot b')[0],
+      movesEl: lane.querySelectorAll('.lane-foot b')[1],
+      opsEl: lane.querySelector('.lane-ops'),
+      progEl: lane.querySelector('.progress i'),
+      bars
+    };
+  });
+
+  const minTicks = Math.min(...lanes.map((l) => l.ticks));
+  let winner = null;
+
+  try {
+    while (lanes.some((l) => !l.done)) {
+      if (token !== race.token) return;
+      for (const lane of lanes) {
+        if (lane.done) continue;
+        for (let k = 0; k < batch && lane.idx < lane.events.length; k++) {
+          const ev = lane.events[lane.idx++];
+          if (ev.t === 'c') {
+            lane.cmp++;
+          } else if (ev.t === 's') {
+            const t = lane.arr[ev.i];
+            lane.arr[ev.i] = lane.arr[ev.j];
+            lane.arr[ev.j] = t;
+            lane.bars[ev.i].style.height = lane.arr[ev.i] + '%';
+            lane.bars[ev.j].style.height = lane.arr[ev.j] + '%';
+            lane.moves++;
+          } else {
+            lane.arr[ev.i] = ev.v;
+            lane.bars[ev.i].style.height = ev.v + '%';
+            lane.moves++;
+          }
+        }
+        lane.cmpEl.textContent = lane.cmp;
+        lane.movesEl.textContent = lane.moves;
+        lane.opsEl.textContent = (lane.cmp + lane.moves) + ' ops';
+        lane.progEl.style.width = Math.round((lane.idx / Math.max(1, lane.events.length)) * 100) + '%';
+        if (lane.idx >= lane.events.length) {
+          lane.done = true;
+          lane.el.classList.add('finished');
+          if (lane.ticks === minTicks) {
+            lane.el.classList.add('winner');
+            winner = lane;
+          }
+        }
+      }
+      await sleep(delay);
+    }
+    if (token !== race.token) return;
+    lanes.forEach((lane) => {
+      lane.badge.textContent = lane.ticks === minTicks ? 'Fastest' : '+' + (lane.ticks - minTicks) + ' ticks';
+    });
+    const tied = lanes.filter((l) => l.ticks === minTicks);
+    const winners = tied.map((l) => RACE_META[l.algo].name).join(' & ');
+    raceSetStatus(tied.length > 1 ? 'Tie: ' + winners : 'Fastest: ' + RACE_META[winner.algo].name, 'ok');
+  } finally {
+    if (token === race.token) {
+      race.running = false;
+      updateRacePick();
+    }
+  }
+}
+
+$('raceStart').addEventListener('click', startRace);
+$('raceReset').addEventListener('click', resetRace);
+
+/* ---------------- range value displays ---------------- */
+function bindRange(inputId, outputId) {
+  const input = $(inputId);
+  const out = $(outputId);
+  if (!input || !out) return;
+  const sync = () => { out.textContent = input.value; };
+  input.addEventListener('input', sync);
+  sync();
+}
+
+/* =====================================================================
    INIT
    ===================================================================== */
+bindRange('sortSize', 'sortSizeVal');
+bindRange('sortSpeed', 'sortSpeedVal');
+bindRange('raceSize', 'raceSizeVal');
+bindRange('raceSpeed', 'raceSpeedVal');
+
 buildSortArray();
 updateSortInfo();
 buildSearchArray();
@@ -1458,6 +2494,7 @@ renderBST();
 populateGraph();
 renderGraph();
 graphSetStatus('Ready', '');
+updateRacePick();
 </script>
 </body>
 </html>
