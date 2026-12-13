@@ -6,6 +6,7 @@
 
 [![Single file](https://img.shields.io/badge/single%20file-algoviz.html-7c5cff)](algoviz.html)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22d3ee)](#)
+[![Themes](https://img.shields.io/badge/themes-light%20%2B%20dark-6366f1)](#)
 [![Works offline](https://img.shields.io/badge/works-offline-22c55e)](#)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
@@ -32,6 +33,8 @@ Perfect for students seeing these structures for the first time, for teachers de
 | **Compare** | Race up to four sorting algorithms on the same array with live comparison/write counts, tick progress and a winner — plus complexity cheat sheets for sorting, searching and data structures |
 
 All animations are driven by one cancellable async step loop, so pausing, restarting, or switching arrays mid-run never leaves the UI in a broken state.
+
+**Light & dark themes.** A header switch flips the whole palette instantly, follows your OS preference on first visit, and remembers your choice.
 
 ## Screenshots
 
